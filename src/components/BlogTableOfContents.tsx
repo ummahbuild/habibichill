@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { headingId } from "@/lib/article-content";
 
 interface Props {
   content: string[];
@@ -13,7 +14,7 @@ const BlogTableOfContents = ({ content }: Props) => {
       .map((b) => ({
         level: b.startsWith("### ") ? 3 : 2,
         text: b.replace(/^#{2,3}\s/, ""),
-        id: b.replace(/^#{2,3}\s/, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, ""),
+        id: headingId(b.replace(/^#{2,3}\s/, "")),
       }));
   }, [content]);
 

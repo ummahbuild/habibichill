@@ -1,8 +1,10 @@
-import { useEffect, useMemo } from "react";
+import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { blogPosts } from "@/data/blogPosts";
 import logo from "@/assets/habibichill-logo.png";
+import { usePageSeo } from "@/hooks/use-page-seo";
+import { blogHeading, blogSeo, angerResources } from "@/lib/public-seo";
 import SiteFooter from "@/components/SiteFooter";
 
 const allCategories = Array.from(new Set(blogPosts.map((p) => p.category)));
@@ -41,11 +43,7 @@ const BlogList = () => {
     setSearchParams({}, { replace: true });
   };
 
-  useEffect(() => {
-    document.title = "Blog — HabibiChill | Islamic Anger Management Articles";
-    const meta = document.querySelector('meta[name="description"]');
-    if (meta) meta.setAttribute("content", "Articles on Islamic anger management, Qur'an and Sunnah guidance, evidence-based emotional mastery, and practical guides for Muslim mental health.");
-  }, []);
+  usePageSeo(blogSeo);
 
   const hasFilters = activeCategory || activeTag || searchQuery;
 
@@ -58,7 +56,7 @@ const BlogList = () => {
             <img src={logo} alt="HabibiChill" className="h-8 w-8 rounded-full object-cover" width={32} height={32} />
             <span className="font-heading text-lg font-bold text-foreground">HabibiChill</span>
           </Link>
-          <Link to="/" className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-all hover:scale-105">
+          <Link to="/?open=app" className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-all hover:scale-105">
             Launch App
           </Link>
         </div>
@@ -72,7 +70,7 @@ const BlogList = () => {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
           >
-            Blog & Resources
+            {blogHeading}
           </motion.h1>
           <motion.p
             className="mx-auto max-w-2xl text-lg text-muted-foreground"
@@ -84,6 +82,12 @@ const BlogList = () => {
           </motion.p>
         </div>
       </header>
+
+      {!hasFilters && (
+        <nav aria-label="Start with the anger management guides" className="container mx-auto flex flex-wrap gap-4 px-4 pt-6 text-sm text-primary">
+          {angerResources.map(({ path, name }) => <Link key={path} to={path} className="underline">{name}</Link>)}
+        </nav>
+      )}
 
       {/* Search & Filters */}
       <div className="container mx-auto px-4 py-6 space-y-4">
@@ -197,28 +201,6 @@ const BlogList = () => {
 
       <SiteFooter />
 
-      {/* JSON-LD */}
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "Blog",
-            "name": "HabibiChill Blog",
-            "url": "https://habibichill.com/blogs",
-            "description": "Islamic anger management articles, Qur'anic wisdom, and evidence-based guides.",
-            "publisher": { "@type": "Organization", "name": "Ummah Build", "url": "https://ummah.build" },
-            "blogPost": blogPosts.map((p) => ({
-              "@type": "BlogPosting",
-              "headline": p.title,
-              "description": p.excerpt,
-              "datePublished": p.date,
-              "author": { "@type": "Organization", "name": p.author },
-              "url": `https://habibichill.com/blogs/${p.slug}`,
-            })),
-          }),
-        }}
-      />
     </div>
   );
 };

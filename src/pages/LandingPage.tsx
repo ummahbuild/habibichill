@@ -8,73 +8,15 @@ import AppWalkthrough from "@/components/AppWalkthrough";
 import ArabicTooltip from "@/components/ArabicTooltip";
 import HadithTooltip from "@/components/HadithTooltip";
 import EcosystemProductsSection from "@/components/EcosystemProductsSection";
+import { homeHeading, homeSeo, angerResources } from "@/lib/public-seo";
 import SiteFooter from "@/components/SiteFooter";
 
 const features = [
-  { emoji: "🔥", title: "Emergency Calm", desc: "Instant Sunnah-based anger protocol when you need it most" },
+  { emoji: "🔥", title: "Emergency Calm", desc: "A guided pause with space for seeking refuge in Allah" },
   { emoji: "📿", title: "Dhikr & Quran", desc: "6 reciters, full text, transliteration & remembrance tools" },
   { emoji: "🕌", title: "Prayer Times", desc: "Auto-detect location, track salah, journal your prayers" },
   { emoji: "📊", title: "Track Everything", desc: "Activity logs, prayer stats, mood trends & sabr streaks", hasSabr: true },
   { emoji: "🧠", title: "Learn & Prevent", desc: "Daily training rooted in Imam Ghazali's teachings" },
-];
-
-const researchStats = [
-  {
-    stat: "1 in 5",
-    title: "Mental Health Burden",
-    desc: "Globally, approximately 1 in 5 people experience a mental health condition each year, with anger and emotional dysregulation as significant contributing factors.",
-    emoji: "🧠",
-    sourceUrl: "https://www.who.int/news-room/fact-sheets/detail/mental-disorders",
-    sourceLabel: "WHO — Mental Disorders Fact Sheet (2022)",
-  },
-  {
-    stat: "30%",
-    title: "Domestic Violence Link",
-    desc: "The WHO estimates that roughly 30% of women worldwide have experienced intimate partner violence, with uncontrolled anger identified as a primary behavioral risk factor.",
-    emoji: "🏠",
-    sourceUrl: "https://www.who.int/news-room/fact-sheets/detail/violence-against-women",
-    sourceLabel: "WHO — Violence Against Women (2024)",
-  },
-  {
-    stat: "48%",
-    title: "Youth Discrimination Stress",
-    desc: "48% of American Muslim youth report experiencing discrimination, contributing to stress, identity conflict, and emotional dysregulation.",
-    emoji: "🧑‍🎓",
-    sourceUrl: "https://www.ispu.org/american-muslim-poll-2022/",
-    sourceLabel: "ISPU — American Muslim Poll (2022)",
-  },
-  {
-    stat: "2×",
-    title: "Fasting & Irritability",
-    desc: "Research shows that Ramadan fasting can double self-reported irritability due to hypoglycemia, dehydration, and disrupted sleep patterns.",
-    emoji: "🌙",
-    sourceUrl: "https://pubmed.ncbi.nlm.nih.gov/25714825/",
-    sourceLabel: "PubMed — Fasting & Mood Changes (2015)",
-  },
-  {
-    stat: "41%",
-    title: "Online Hostility Exposure",
-    desc: "41% of American adults have experienced online harassment, with religious identity being a significant factor. Religious debates frequently escalate into hostility.",
-    emoji: "💬",
-    sourceUrl: "https://www.pewresearch.org/internet/2021/01/13/the-state-of-online-harassment/",
-    sourceLabel: "Pew Research — Online Harassment (2021)",
-  },
-  {
-    stat: "Only 33%",
-    title: "Treatment Gap",
-    desc: "Only 33% of Muslim Americans experiencing psychological distress seek professional help, citing stigma, cultural barriers, and lack of faith-based resources.",
-    emoji: "📉",
-    sourceUrl: "https://pubmed.ncbi.nlm.nih.gov/26354332/",
-    sourceLabel: "PubMed — Muslim Mental Health Help-Seeking (2015)",
-  },
-  {
-    stat: "67%",
-    title: "Marriage & Anger",
-    desc: "Anger and communication breakdown are cited in approximately 67% of marital dissatisfaction cases, making emotional regulation a critical relationship skill.",
-    emoji: "💑",
-    sourceUrl: "https://www.gottman.com/blog/the-four-horsemen-recognizing-criticism-contempt-defensiveness-and-stonewalling/",
-    sourceLabel: "Gottman Institute — The Four Horsemen",
-  },
 ];
 
 const quotesData = [
@@ -92,7 +34,7 @@ const quotesData = [
     translation: "Do not become angry.",
     reference: "Sahih al-Bukhari 6116",
     sourceUrl: "https://sunnah.com/bukhari:6116",
-    context: "A man asked the Prophet ﷺ for advice repeatedly, and each time he said 'Do not become angry.' This shows anger management is central to Islam — more important than any other single piece of advice the Prophet ﷺ could give.",
+    context: "A man asked the Prophet ﷺ for advice repeatedly, and each time he said 'Do not become angry.' The hadith records the Prophet ﷺ repeating the same advice each time the man asked.",
   },
   {
     type: "Quran" as const,
@@ -124,7 +66,7 @@ const quotesData = [
     translation: "If one of you becomes angry, let him be silent.",
     reference: "Musnad Ahmad 2136",
     sourceUrl: "https://sunnah.com/ahmad:2136",
-    context: "The Prophet ﷺ repeated this three times for emphasis. Silence is the first line of defense against anger. Most regrettable words are spoken in the first 30 seconds of rage — silence prevents lasting damage.",
+    context: "A pause gives you time to choose your words before responding.",
   },
   {
     type: "Quran" as const,
@@ -132,7 +74,7 @@ const quotesData = [
     translation: "Verily, in the remembrance of Allah do hearts find rest.",
     reference: "Qur'an 13:28",
     sourceUrl: "https://quran.com/13/28",
-    context: "This ayah establishes dhikr (remembrance of Allah) as the ultimate remedy for inner turmoil. Modern psychology confirms that mindful repetition calms the nervous system — Islam prescribed this 1400 years ago.",
+    context: "This verse links remembrance of Allah with rest for the heart.",
   },
   {
     type: "Quran" as const,
@@ -394,8 +336,7 @@ const LandingPage = () => {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2 }}
           >
-            Turn <span className="text-gradient-primary">Anger</span> Into{" "}
-            <span className="text-gradient-gold">Reward</span>
+            {homeHeading}
           </motion.h1>
 
           <motion.p
@@ -404,7 +345,7 @@ const LandingPage = () => {
             animate={{ opacity: 1 }}
             transition={{ delay: 0.4 }}
           >
-            The Muslim Anger & Emotional Mastery App. Manage anger using Qur'an, <ArabicTooltip term="sunnah">Sunnah</ArabicTooltip>, and Islamic psychology — in real time.
+            {homeSeo.description}
           </motion.p>
 
           <motion.div
@@ -428,7 +369,7 @@ const LandingPage = () => {
             animate={{ opacity: 1 }}
             transition={{ delay: 0.8 }}
           >
-            No account needed · Works offline · 100% private
+            No account needed · Core tools work offline · Journal stored on your device
           </motion.p>
         </section>
       </header>
@@ -467,39 +408,25 @@ const LandingPage = () => {
         <div className="container mx-auto max-w-3xl px-4 text-center">
           <h2 className="mb-6 font-heading text-3xl font-bold text-foreground">The Hidden Crisis</h2>
           <p className="mb-8 text-lg text-muted-foreground">
-            Muslims globally struggle with anger in relationships, online conflicts, workplace stress, and daily frustrations. Islam has one of the most complete anger-management frameworks ever taught — but it's fragmented across books, khutbahs, and lectures.
+            Use HabibiChill when a conversation gets tense, a message upsets you, or you notice a frustration repeating. Pause in the moment, then reflect on the trigger when you feel ready.
           </p>
           <p className="font-heading text-xl font-semibold text-primary">
-            HabibiChill brings it all together — right when you need it.
+            Turn anger into reward.
           </p>
         </div>
       </section>
 
-      {/* Research Stats Carousel */}
-      <section className="py-16 overflow-hidden" aria-label="Research and statistics">
-        <h2 className="mb-4 text-center font-heading text-3xl font-bold text-foreground">Why This Matters</h2>
-        <p className="mb-10 text-center text-muted-foreground">Research-backed insights on anger and emotional health</p>
-        <div className="relative">
-          <div className="flex animate-scroll-stats gap-5 w-max hover:[animation-play-state:paused]" style={{ willChange: 'transform' }}>
-            {[...researchStats, ...researchStats].map((item, i) => (
-              <a
-                key={`${item.title}-${i}`}
-                href={item.sourceUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex-shrink-0 w-[min(18rem,85vw)] rounded-2xl border border-border bg-card p-5 transition-shadow hover:shadow-calm hover:border-primary/30"
-              >
-                <div className="mb-2 flex items-center gap-3">
-                  <span className="text-3xl">{item.emoji}</span>
-                  <span className="font-heading text-2xl font-extrabold text-primary">{item.stat}</span>
-                </div>
-                <h3 className="mb-1.5 font-heading text-sm font-semibold text-card-foreground">{item.title}</h3>
-                <p className="text-xs leading-relaxed text-muted-foreground mb-2 line-clamp-3">{item.desc}</p>
-                <span className="text-[10px] font-medium text-primary">📎 {item.sourceLabel}</span>
-              </a>
-            ))}
-          </div>
-        </div>
+      <section className="container mx-auto px-4 py-12 text-center">
+        <h2 className="mb-4 font-heading text-3xl font-bold text-foreground">Islamic anger management resources</h2>
+        <ul className="mx-auto grid max-w-3xl gap-3 text-left sm:grid-cols-2">
+          {angerResources.map(({ path, name }) => (
+            <li key={path}>
+              <Link to={path} className="block rounded-xl border border-border bg-card px-4 py-3 font-semibold text-primary hover:underline">
+                {name}
+              </Link>
+            </li>
+          ))}
+        </ul>
       </section>
 
       {/* Blog Carousel */}

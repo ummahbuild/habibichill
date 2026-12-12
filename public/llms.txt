@@ -1,65 +1,17 @@
-# HabibiChill — llms.txt
-# Machine-readable site summary for AI assistants and search engines.
-# https://habibichill.com/llms.txt
+# HabibiChill
 
-> HabibiChill is the Muslim anger and emotional mastery app by Ummah Build.
-> Turn anger into reward using Qur'an, Sunnah, and Islamic psychology — free, private, offline-first.
+> HabibiChill is a free Muslim anger management web app by Ummah Build. Its tools include a guided pause, a dhikr counter, and an anger journal stored on the device.
 
-## Primary site
-- Home: https://habibichill.com/
-- Pitch: https://habibichill.com/pitch
-- Products ecosystem: https://habibichill.com/products
-- Blog: https://habibichill.com/blogs
-- Guides: https://habibichill.com/guides
-- Contribute: https://habibichill.com/contribute
+## Islamic anger management
 
-## About Ummah Build
-Ummah Build (https://ummah.build) is an Islamic technology venture studio and ecosystem.
-Motto: Ummaceleration — building faith-aligned products for the global Muslim ummah.
+- [How to Control Anger in Islam](https://www.habibichill.com/blogs/sunnah-anger-management-complete-protocol): Qur’an and hadith references with practical ways to pause and respond.
+- [Dua to Say When Angry](https://www.habibichill.com/blogs/dua-for-anger-quran-sunnah-supplications): Arabic, transliteration, meaning, and a link to the narration.
+- [Hadith About Anger and Self-Control](https://www.habibichill.com/blogs/prophet-muhammad-anger-management-hadith): Narrations on self-control, the advice to avoid anger, and seeking refuge in Allah.
+- [Qur’an Verses About Anger and Patience](https://www.habibichill.com/blogs/quran-verses-patience-anger-control): Qur’anic passages for reflection.
 
-## Product ecosystem (8 apps)
+## The app
 
-### Wellness
-- HabibiChill (PWA, live) — Turn anger into reward. Emergency Sunnah calm, dhikr, Quran, journaling.
-  URL: https://habibichill.com | Detail: https://habibichill.com/product/habibichill
-- SunnahSleep (Web App, live) — Cure insomnia with Islam. Prophetic night routines and Qur'an wind-down.
-  URL: https://sunnahsleep.com | Detail: https://habibichill.com/product/sunnahsleep
-
-### Worship
-- MosqueSteps (Mobile App, live) — Earn blessings for walking to the mosque.
-  URL: https://mosquesteps.com | Detail: https://habibichill.com/product/mosquesteps
-- TryRamadan (Web App, live) — Fast like a Muslim. Guided Ramadan for newcomers.
-  URL: https://tryramadan.app | Detail: https://habibichill.com/product/tryramadan
-- PRAYSAP (Mobile App, live) — Pray anywhere. Coordinate salah IRL with prayer partners.
-  URL: https://praysap.com | Detail: https://habibichill.com/product/praysap
-
-### Discovery
-- MosqueList (Directory, live) — Explore magnificent mosques worldwide.
-  URL: https://mosquelist.com | Detail: https://habibichill.com/product/mosquelist
-
-### Commerce
-- ShariaCheck (Tool, live) — Check if products and businesses are halal, with reasoning.
-  URL: https://shariacheck.com | Detail: https://habibichill.com/product/shariacheck
-
-### Identity
-- MuslimName (Tool, live) — Find your Muslim name with meanings and pronunciation.
-  URL: https://muslimname.me | Detail: https://habibichill.com/product/muslimname
-
-## Key features (HabibiChill)
-- Emergency Sunnah-based anger protocol (silence, isti'adhah, posture, wudu)
-- Dhikr counter, Quran player (6 reciters), breathing exercises, silence timer
-- Anger journal, mood tracking, prayer times, Sabr points
-- Free PWA, no account, works offline, data stays on device
-
-## Content topics
-Islamic anger management, prophetic hadith on anger, Qur'anic verses on patience (sabr),
-Imam Ghazali emotional mastery, Muslim mental health, marriage/parenting/workplace anger,
-Ramadan fasting and irritability, dhikr, wudu neuroscience, forgiveness in Islam.
-
-## Contact & social
-- Studio: https://ummah.build
-- X: https://x.com/ummahbuild
-- GitHub: https://github.com/ummahbuild/habibichill
-
-## Sitemap
-https://habibichill.com/sitemap.xml
+- [HabibiChill](https://www.habibichill.com/): Overview of the free, account-free web app.
+- [App guides](https://www.habibichill.com/guides): Instructions for the calm flow, dhikr counter, journal, and Qur’an player.
+- [Article library](https://www.habibichill.com/blogs): All HabibiChill articles.
+- [Ummah Build](https://ummah.build): The publisher and developer.

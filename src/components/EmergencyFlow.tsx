@@ -22,7 +22,6 @@ interface StepData {
   hadithNarrator?: string;
   hadithFull?: string;
   hadithLink?: string;
-  audioUrl?: string;
   inlineTool?: "silence" | "breathing" | "wudu" | "nafl";
   verifyType?: "time" | "steps" | "action";
   verifyMinSeconds?: number;
@@ -45,9 +44,9 @@ const steps: StepData[] = [
   {
     instruction: "Breathe Deeply",
     icon: "🌊",
-    desc: "Breathe with the circle. Inhale as it grows, exhale as it shrinks. This activates your parasympathetic nervous system and calms the body.",
+    desc: "Breathe with the circle if the pace feels comfortable. Inhale as it grows and exhale as it shrinks.",
     hadithSource: "Based on Islamic principle of self-control",
-    hadithFull: "Deep breathing is a scientifically proven calming technique that aligns with the Islamic emphasis on self-regulation. The Qur'an says: \"Verily, in the remembrance of Allah do hearts find rest.\" (13:28)",
+    hadithFull: "For reflection, the Qur'an says: \"Verily, in the remembrance of Allah do hearts find rest.\" (13:28)",
     hadithLink: "https://quran.com/13/28",
     inlineTool: "breathing",
     verifyType: "time",
@@ -73,13 +72,12 @@ const steps: StepData[] = [
     arabic: "أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيمِ",
     transliteration: "A'ūdhu billāhi min ash-Shayṭān ir-Rajīm",
     translation: "I seek refuge in Allah from the accursed Shaytan",
-    desc: "The Prophet ﷺ taught that anger is from Shaytan, and seeking refuge in Allah extinguishes it.",
-    hadithSource: "Sahih al-Bukhari 3282, Sahih Muslim 2610",
-    hadithBook: "Sahih al-Bukhari & Sahih Muslim",
+    desc: "The Prophet ﷺ recommended these words when a man became visibly angry during an argument.",
+    hadithSource: "Sahih al-Bukhari 6115",
+    hadithBook: "Sahih al-Bukhari, Book of Good Manners",
     hadithNarrator: "Narrated by Sulaiman bin Surd (رضي الله عنه)",
     hadithFull: "Two men abused each other in the presence of the Prophet ﷺ and one of them became very angry — his face turned red. The Prophet ﷺ said: \"I know a word which, if he were to say it, what he feels would go away. If he said: 'A'ūdhu billāhi min ash-Shayṭān ir-Rajīm', what he feels would go away.\"",
     hadithLink: "https://sunnah.com/bukhari:6115",
-    audioUrl: "https://cdn.islamic.network/quran/audio/128/ar.alafasy/1.mp3",
     verifyType: "action",
   },
   {
@@ -88,11 +86,11 @@ const steps: StepData[] = [
     arabic: "إِنَّ الْغَضَبَ مِنَ الشَّيْطَانِ وَإِنَّ الشَّيْطَانَ خُلِقَ مِنَ النَّارِ",
     transliteration: "Innal-ghaḍaba min ash-Shayṭān, wa innash-Shayṭāna khuliqa min an-nār",
     translation: "Indeed anger is from Shaytan, and indeed Shaytan was created from fire",
-    desc: "And fire is extinguished with water, so when one of you becomes angry, let him make wudu.",
-    hadithSource: "Sunan Abu Dawud 4784",
+    desc: "You can make wudu if you want to pause and prepare for prayer. The report about making wudu specifically for anger is graded weak by al-Albani.",
+    hadithSource: "Sunan Abu Dawud 4784 (weak in al-Albani’s grading)",
     hadithBook: "Sunan Abu Dawud",
     hadithNarrator: "Narrated by Atiyyah as-Sa'di (رضي الله عنه)",
-    hadithFull: "The Prophet ﷺ said: \"Indeed anger is from Shaytan, and indeed Shaytan was created from fire, and fire is only extinguished with water. So when one of you becomes angry, let him perform wudu.\"",
+    hadithFull: "The report says: \"Indeed anger is from Shaytan, and indeed Shaytan was created from fire, and fire is only extinguished with water. So when one of you becomes angry, let him perform wudu.\"",
     hadithLink: "https://sunnah.com/abudawud:4784",
     inlineTool: "wudu",
     verifyType: "steps",
@@ -519,7 +517,6 @@ const EmergencyFlow = ({ onClose }: EmergencyFlowProps) => {
   const [showHadithDetail, setShowHadithDetail] = useState(false);
   const [showInlineTool, setShowInlineTool] = useState(false);
   const [stepCompleted, setStepCompleted] = useState<Set<number>>(new Set());
-  const audioRef = useRef<HTMLAudioElement | null>(null);
   const startTimeRef = useRef<number>(Date.now());
   const stepStartRef = useRef<number>(Date.now());
 
@@ -530,19 +527,11 @@ const EmergencyFlow = ({ onClose }: EmergencyFlowProps) => {
   const [journalReflection, setJournalReflection] = useState("");
 
   const handleClose = useCallback(() => {
-    if (audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current = null;
-    }
     onClose();
   }, [onClose]);
 
   useEffect(() => {
     return () => {
-      if (audioRef.current) {
-        audioRef.current.pause();
-        audioRef.current = null;
-      }
     };
   }, []);
 
@@ -559,7 +548,6 @@ const EmergencyFlow = ({ onClose }: EmergencyFlowProps) => {
   };
 
   const nextStep = () => {
-    if (audioRef.current) { audioRef.current.pause(); audioRef.current = null; }
     setShowHadithDetail(false);
     setShowInlineTool(false);
     if (currentStep < steps.length - 1) {
@@ -572,13 +560,6 @@ const EmergencyFlow = ({ onClose }: EmergencyFlowProps) => {
 
   const skipStep = () => {
     nextStep();
-  };
-
-  const playAudio = (url: string) => {
-    if (audioRef.current) audioRef.current.pause();
-    const audio = new Audio(url);
-    audioRef.current = audio;
-    audio.play().catch(() => {});
   };
 
   const handleCheckin = (feeling: number) => {
@@ -652,11 +633,6 @@ const EmergencyFlow = ({ onClose }: EmergencyFlowProps) => {
                   <p className="mb-2 font-arabic text-2xl leading-relaxed text-foreground" dir="rtl">{step.arabic}</p>
                   {step.transliteration && <p className="mb-1 text-sm font-medium text-primary italic">{step.transliteration}</p>}
                   {step.translation && <p className="text-sm text-muted-foreground">"{step.translation}"</p>}
-                  {step.audioUrl && (
-                    <button onClick={() => playAudio(step.audioUrl!)} className="mt-3 inline-flex items-center gap-2 rounded-lg bg-primary/10 px-4 py-2 text-sm font-medium text-primary transition-all hover:bg-primary/20 active:scale-95">
-                      🔊 Listen to Recitation
-                    </button>
-                  )}
                 </div>
               )}
 
