@@ -11,7 +11,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "verify:seo": "node scripts/verify-public-seo.mjs"
+    "verify:seo": "node scripts/verify-public-seo.mjs",
+    "notify:indexnow": "node scripts/notify-indexnow.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",
