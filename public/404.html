@@ -3,15 +3,20 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Redirecting...</title>
+    <title>Page Not Found | HabibiChill</title>
+    <meta name="robots" content="noindex, follow" />
     <script>
       (function () {
+        if (!/^\/(contribute|pitch|products|privacy|terms|legal|(?:product|surah)\/[^/]+)\/?$/.test(window.location.pathname)) return;
         var path = window.location.pathname + window.location.search + window.location.hash;
         window.location.replace("/?redirect=" + encodeURIComponent(path));
       })();
     </script>
   </head>
   <body>
-    Redirecting...
+    <main>
+      <h1>Page not found</h1>
+      <p><a href="/">HabibiChill home</a> · <a href="/blogs">Browse articles</a></p>
+    </main>
   </body>
   </html>

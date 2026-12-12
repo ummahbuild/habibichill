@@ -1,38 +1,7 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://habibichill.com/sitemap.xml
-
-# AI / LLM discovery
-# See https://habibichill.com/llms.txt for structured site summary
-
-User-agent: GPTBot
+User-agent: OAI-SearchBot
 Allow: /
 
-User-agent: ChatGPT-User
-Allow: /
-
-User-agent: ClaudeBot
-Allow: /
-
-User-agent: anthropic-ai
-Allow: /
-
-User-agent: PerplexityBot
-Allow: /
-
-User-agent: Google-Extended
-Allow: /
-
-# Social / crawlers
-User-agent: Googlebot
-Allow: /
-
-User-agent: Bingbot
-Allow: /
-
-User-agent: Twitterbot
-Allow: /
-
-User-agent: facebookexternalhit
-Allow: /
+Sitemap: https://www.habibichill.com/sitemap.xml

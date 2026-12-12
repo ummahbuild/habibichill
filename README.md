@@ -178,3 +178,11 @@ We welcome contributions from the Muslim tech community! See our [Contributing G
 MIT License — see [LICENSE](LICENSE) for details.
 
 © 2025 [HabibiChill.com](https://habibichill.com) — Made with ❤️ by [Ummah Build](https://ummah.build)
+
+### Check public article discovery after deployment
+
+Run `npm run verify:seo` against the production site. You can pass another
+public deployment origin as `npm run verify:seo -- https://preview.example.com`.
+The check reads each public article directly and verifies its canonical URL,
+title and article schema. It also checks sitemap and Atom feed entries,
+permanent redirects and the HTTP 404 for an unknown article.

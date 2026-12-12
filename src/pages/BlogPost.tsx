@@ -1,16 +1,18 @@
 import { useEffect } from "react";
-import { useParams, Link, useNavigate } from "react-router-dom";
+import { useParams, Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { getPostBySlug, getRelatedPosts } from "@/data/blogPosts";
 import logo from "@/assets/habibichill-logo.png";
 import SiteFooter from "@/components/SiteFooter";
 import ShareButtons from "@/components/ShareButtons";
 import ReadingProgressBar from "@/components/ReadingProgressBar";
+import { usePageSeo } from "@/hooks/use-page-seo";
+import { getArticleSeo, angerResources } from "@/lib/public-seo";
+import { renderArticleContent } from "@/lib/article-content";
 import BlogTableOfContents from "@/components/BlogTableOfContents";
 
 const BlogPost = () => {
   const { slug } = useParams<{ slug: string }>();
-  const navigate = useNavigate();
   const post = getPostBySlug(slug || "");
   const related = getRelatedPosts(slug || "", 3);
 
@@ -18,13 +20,12 @@ const BlogPost = () => {
     window.scrollTo(0, 0);
   }, [slug]);
 
-  useEffect(() => {
-    if (post) {
-      document.title = `${post.title} — HabibiChill Blog`;
-      const meta = document.querySelector('meta[name="description"]');
-      if (meta) meta.setAttribute("content", post.excerpt);
-    }
-  }, [post]);
+  usePageSeo(post ? getArticleSeo(post) : {
+    title: "Article Not Found | HabibiChill",
+    description: "Explore the HabibiChill article library.",
+    path: "/blogs/" + (slug ?? ""),
+    noindex: true,
+  });
 
   if (!post) {
     return (
@@ -38,58 +39,6 @@ const BlogPost = () => {
       </div>
     );
   }
-
-  const renderContent = (block: string) => {
-    // Image support: ![alt text](/path/to/image.jpg)
-    const imgMatch = block.match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
-    if (imgMatch) {
-      return (
-        <figure className="my-6">
-          <img
-            src={imgMatch[2]}
-            alt={imgMatch[1]}
-            className="mx-auto max-w-xs rounded-2xl border border-border shadow-calm"
-            loading="lazy"
-            width={320}
-          />
-          {imgMatch[1] && (
-            <figcaption className="mt-2 text-center text-xs text-muted-foreground italic">
-              {imgMatch[1]}
-            </figcaption>
-          )}
-        </figure>
-      );
-    }
-    if (block.startsWith("## ")) {
-      const text = block.slice(3);
-      const id = text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
-      return <h2 id={id} className="mb-3 mt-8 scroll-mt-20 font-heading text-2xl font-bold text-foreground">{text}</h2>;
-    }
-    if (block.startsWith("### ")) {
-      const text = block.slice(4);
-      const id = text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
-      return <h3 id={id} className="mb-2 mt-6 scroll-mt-20 font-heading text-xl font-semibold text-foreground">{text}</h3>;
-    }
-    if (block.startsWith("- ")) {
-      return (
-        <li className="mb-1 ml-4 list-disc text-muted-foreground" dangerouslySetInnerHTML={{
-          __html: block.slice(2).replace(/\*\*(.*?)\*\*/g, '<strong class="text-foreground">$1</strong>').replace(/\*(.*?)\*/g, '<em>$1</em>')
-        }} />
-      );
-    }
-    if (block.match(/^\d+\.\s/)) {
-      return (
-        <li className="mb-1 ml-4 list-decimal text-muted-foreground" dangerouslySetInnerHTML={{
-          __html: block.replace(/^\d+\.\s/, '').replace(/\*\*(.*?)\*\*/g, '<strong class="text-foreground">$1</strong>').replace(/\*(.*?)\*/g, '<em>$1</em>')
-        }} />
-      );
-    }
-    return (
-      <p className="mb-4 leading-relaxed text-muted-foreground" dangerouslySetInnerHTML={{
-        __html: block.replace(/\*\*(.*?)\*\*/g, '<strong class="text-foreground">$1</strong>').replace(/\*(.*?)\*/g, '<em>$1</em>')
-      }} />
-    );
-  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -128,7 +77,7 @@ const BlogPost = () => {
             <Link to="/blogs" className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
               ← All Posts
             </Link>
-            <Link to="/" className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-all hover:scale-105">
+            <Link to="/?open=app" className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-all hover:scale-105">
               Launch App
             </Link>
           </div>
@@ -158,9 +107,10 @@ const BlogPost = () => {
           <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
             <span>By {post.author}</span>
             <span>·</span>
-            <time dateTime={post.date}>{new Date(post.date).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}</time>
+            <time dateTime={post.date}>{new Date(post.date).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" })}</time>
             <span>·</span>
             <span>{post.readTime} read</span>
+            {post.updated && <span>Updated <time dateTime={post.updated}>{new Date(post.updated).toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" })}</time></span>}
           </div>
 
           {/* Share Buttons */}
@@ -187,23 +137,23 @@ const BlogPost = () => {
 
         <BlogTableOfContents content={post.content} />
 
-        <motion.div
-          className="prose-custom"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.2 }}
-        >
-          {post.content.map((block, i) => (
-            <div key={i}>{renderContent(block)}</div>
-          ))}
-        </motion.div>
+        <div className="prose max-w-none dark:prose-invert prose-a:text-primary prose-headings:scroll-mt-24" dangerouslySetInnerHTML={{ __html: renderArticleContent(post.content) }} />
+
+        <nav aria-label="Islamic anger management resources" className="mt-8">
+          <h2 className="mb-3 font-heading text-lg font-semibold">More on Islamic anger management</h2>
+          <ul className="space-y-2 text-sm text-primary">
+            {angerResources.filter(({ path }) => path !== "/blogs/" + post.slug).map(({ path, name }) => (
+              <li key={path}><Link to={path} className="underline">{name}</Link></li>
+            ))}
+          </ul>
+        </nav>
 
         {/* CTA + Share */}
         <div className="mt-12 rounded-2xl bg-gradient-calm border border-border p-8 text-center">
           <h3 className="mb-2 font-heading text-xl font-bold text-foreground">Ready to Start Your Sabr Journey?</h3>
-          <p className="mb-4 text-muted-foreground">HabibiChill is free, private, and works offline.</p>
+          <p className="mb-4 text-muted-foreground">HabibiChill is free. Your journal is stored on your device.</p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-            <Link to="/" className="inline-block rounded-2xl bg-primary px-8 py-3 font-heading font-semibold text-primary-foreground shadow-calm transition-all hover:scale-105">
+            <Link to="/?open=app" className="inline-block rounded-2xl bg-primary px-8 py-3 font-heading font-semibold text-primary-foreground shadow-calm transition-all hover:scale-105">
               Launch HabibiChill
             </Link>
           </div>
@@ -242,23 +192,6 @@ const BlogPost = () => {
 
       <SiteFooter />
 
-      {/* JSON-LD */}
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "BlogPosting",
-            "headline": post.title,
-            "description": post.excerpt,
-            "datePublished": post.date,
-            "author": { "@type": "Organization", "name": post.author },
-            "publisher": { "@type": "Organization", "name": "Ummah Build", "url": "https://ummah.build" },
-            "url": `https://habibichill.com/blogs/${post.slug}`,
-            "keywords": post.tags.join(", "),
-          }),
-        }}
-      />
     </div>
   );
 };

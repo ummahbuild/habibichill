@@ -1,5 +1,16 @@
 {
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "redirects": [
+    { "source": "/blog", "destination": "/blogs", "permanent": true },
+    { "source": "/blog/:slug([a-z0-9-]+)", "destination": "/blogs/:slug", "permanent": true },
+    { "source": "/blogs/silence-anger-management-hadith-neuroscience", "destination": "/blogs/silence-power-tool-anger-hadith", "permanent": true },
+    { "source": "/blogs/dhikr-remembrance-anxiety-anger-relief", "destination": "/blogs/dhikr-anxiety-relief-science-islam", "permanent": true },
+    { "source": "/blogs/quran-player-feature-guide", "destination": "/blogs/quran-listening-reading-feature-guide", "permanent": true },
+    { "source": "/blogs/tracking-progress-feature-guide", "destination": "/blogs/progress-tracking-me-tab-feature-guide", "permanent": true }
+  ],
   "rewrites": [
-    { "source": "/(.*)", "destination": "/index.html" }
+    { "source": "/:page(contribute|pitch|products|privacy|terms|legal)", "destination": "/app-shell" },
+    { "source": "/:section(product|surah)/:id", "destination": "/app-shell" }
   ]
 }

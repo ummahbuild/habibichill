@@ -1,6 +1,5 @@
 import { useEffect } from "react";
-
-const SITE_URL = "https://habibichill.com";
+import { getPageTags, SITE_URL, type PageSeoOptions } from "@/lib/public-seo";
 
 const setMeta = (selector: string, content: string, attr: "name" | "property" = "name") => {
   let el = document.querySelector<HTMLMetaElement>(`meta[${attr}="${selector}"]`);
@@ -12,82 +11,49 @@ const setMeta = (selector: string, content: string, attr: "name" | "property" = 
   el.setAttribute("content", content);
 };
 
-const setCanonical = (url: string) => {
-  let el = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
-  if (!el) {
-    el = document.createElement("link");
-    el.setAttribute("rel", "canonical");
-    document.head.appendChild(el);
-  }
-  el.setAttribute("href", url);
-};
+export const usePageSeo = (page: PageSeoOptions) => {
+  const { title, path, keywords, noindex, jsonLd } = page;
+  const metadata = JSON.stringify(getPageTags(page));
+  const structuredData = jsonLd ? JSON.stringify(Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : "[]";
+  const keywordText = keywords?.join(", ");
 
-export interface PageSeoOptions {
-  title: string;
-  description: string;
-  path: string;
-  image?: string;
-  type?: "website" | "article" | "product";
-  keywords?: string[];
-  noindex?: boolean;
-  jsonLd?: object | object[];
-}
-
-export const usePageSeo = ({
-  title,
-  description,
-  path,
-  image = "https://habibichill.com/habibichillmeta.png",
-  type = "website",
-  keywords = [],
-  noindex = false,
-  jsonLd,
-}: PageSeoOptions) => {
   useEffect(() => {
-    const url = `${SITE_URL}${path}`;
-
     document.title = title;
-    setMeta("description", description);
-    setCanonical(noindex ? `${SITE_URL}/` : url);
+    const tags: ReturnType<typeof getPageTags> = JSON.parse(metadata);
+    for (const [key, value, attr] of tags) setMeta(key, value, attr);
 
-    setMeta("robots", noindex ? "noindex, follow" : "index, follow, max-image-preview:large, max-snippet:-1");
-
-    setMeta("og:title", title, "property");
-    setMeta("og:description", description, "property");
-    setMeta("og:url", url, "property");
-    setMeta("og:type", type, "property");
-    setMeta("og:image", image, "property");
-    setMeta("og:site_name", "HabibiChill", "property");
-
-    setMeta("twitter:card", "summary_large_image");
-    setMeta("twitter:site", "@ummahbuild");
-    setMeta("twitter:title", title);
-    setMeta("twitter:description", description);
-    setMeta("twitter:image", image);
-
-    if (keywords.length > 0) {
-      setMeta("keywords", keywords.join(", "));
+    let canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (noindex) {
+      canonical?.remove();
+    } else {
+      if (!canonical) {
+        canonical = document.createElement("link");
+        canonical.rel = "canonical";
+        document.head.appendChild(canonical);
+      }
+      canonical.href = SITE_URL + path;
     }
 
-    // AI / LLM discovery hints
-    setMeta("abstract", description);
-    setMeta("summary", description);
+    if (keywordText) setMeta("keywords", keywordText);
+    else document.querySelector('meta[name="keywords"]')?.remove();
 
-    document.querySelectorAll('[id^="page-json-ld"]').forEach((el) => el.remove());
-
-    if (jsonLd) {
-      const items = Array.isArray(jsonLd) ? jsonLd : [jsonLd];
-      items.forEach((item, index) => {
-        const script = document.createElement("script");
-        script.id = index === 0 ? "page-json-ld" : `page-json-ld-${index}`;
-        script.type = "application/ld+json";
-        script.textContent = JSON.stringify(item);
-        document.head.appendChild(script);
-      });
-    }
+    document.querySelectorAll('[id^="page-json-ld-"]').forEach((el) => el.remove());
+    const schemas: object[] = JSON.parse(structuredData);
+    const scripts = schemas.map((schema, index) => {
+      const script = document.createElement("script");
+      script.id = `page-json-ld-${index}`;
+      script.type = "application/ld+json";
+      script.textContent = JSON.stringify(schema);
+      document.head.appendChild(script);
+      return script;
+    });
 
     return () => {
-      document.querySelectorAll('[id^="page-json-ld"]').forEach((el) => el.remove());
+      scripts.forEach((script) => script.remove());
+      canonical?.remove();
+      for (const [key, , attr = "name"] of tags) document.querySelector(`meta[${attr}="${key}"]`)?.remove();
+      document.querySelector('meta[name="keywords"]')?.remove();
+      document.title = "HabibiChill";
     };
-  }, [title, description, path, image, type, keywords.join(","), noindex]);
+  }, [title, path, metadata, structuredData, keywordText, noindex]);
 };

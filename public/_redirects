@@ -1,1 +1,14 @@
-/* /index.html 200
+/blog /blogs 301
+/blog/:slug /blogs/:slug 301
+/blogs/silence-anger-management-hadith-neuroscience /blogs/silence-power-tool-anger-hadith 301
+/blogs/dhikr-remembrance-anxiety-anger-relief /blogs/dhikr-anxiety-relief-science-islam 301
+/blogs/quran-player-feature-guide /blogs/quran-listening-reading-feature-guide 301
+/blogs/tracking-progress-feature-guide /blogs/progress-tracking-me-tab-feature-guide 301
+/contribute /app-shell.html 200
+/pitch /app-shell.html 200
+/products /app-shell.html 200
+/product/:slug /app-shell.html 200
+/privacy /app-shell.html 200
+/terms /app-shell.html 200
+/legal /app-shell.html 200
+/surah/:id /app-shell.html 200

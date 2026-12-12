@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { componentTagger } from "lovable-tagger";
 import { VitePWA } from "vite-plugin-pwa";
+import { publicPages } from "./scripts/public-pages";
 
 export default defineConfig(({ mode }) => ({
   server: {
@@ -15,13 +16,20 @@ export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     mode === "development" && componentTagger(),
+    publicPages(),
     VitePWA({
       registerType: "autoUpdate",
       includeAssets: ["favicon.ico", "favicon.svg", "favicon-96x96.png", "apple-touch-icon.png"],
       workbox: {
-        // SPA deep links (/products, /product/:slug, etc.) must fall back to index.html
-        navigateFallback: "index.html",
-        navigateFallbackDenylist: [/^\/~oauth/, /^\/api\//, /\.[a-zA-Z0-9]+$/],
+        // Public pages are precached under their clean URLs. Other navigations open the SPA.
+        navigateFallback: "app-shell.html",
+        navigateFallbackDenylist: [
+          /^\/(?:blogs(?:\/[^/?]+)?|guides)?\/?(?:\?|$)/,
+          /^\/~oauth/,
+          /^\/api\//,
+          /\.[a-zA-Z0-9]+$/,
+        ],
+        ignoreURLParametersMatching: [/^utm_/, /^fbclid$/, /^open$/, /^category$/, /^tag$/, /^q$/],
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2,jpg,webp}"],
@@ -89,7 +97,7 @@ export default defineConfig(({ mode }) => ({
       manifest: {
         name: "HabibiChill — Turn Anger Into Reward",
         short_name: "HabibiChill",
-        description: "Faith-based emotional regulation for Muslims. Manage anger using Qur'an, Sunnah, and Islamic psychology.",
+        description: "Free Muslim anger management app with guided calm, dhikr, and a private anger journal.",
         theme_color: "#0D9488",
         background_color: "#FAFAF9",
         display: "standalone",
