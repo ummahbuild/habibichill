@@ -1,8 +1,5 @@
-import { readFile } from "node:fs/promises";
-
 const origin = "https://www.habibichill.com";
 const endpoint = "https://api.indexnow.org/indexnow";
-const keyLocation = origin + "/indexnow-key.txt";
 const dryRun = process.argv.includes("--dry-run");
 const paths = [...new Set(process.argv.slice(2).filter((argument) => argument !== "--dry-run"))];
 
@@ -10,15 +7,16 @@ if (!paths.length || paths.length > 10000 || paths.some((path) => !/^\/(?:[a-z0-
   throw new Error("Pass one or more exact public paths, for example npm run notify:indexnow -- /blogs/example");
 }
 
-const key = (await readFile(new URL("../public/indexnow-key.txt", import.meta.url), "utf8")).trim();
-if (!/^[a-f0-9]{32}$/.test(key)) throw new Error("Invalid IndexNow verification key");
+const key = process.env.INDEXNOW_KEY?.trim() ?? "";
+if (!/^[a-f0-9]{32}$/.test(key)) throw new Error("Set INDEXNOW_KEY to the 32-character hexadecimal verification key");
+const keyLocation = origin + "/" + key + ".txt";
 
-const get = async (url) => {
+const get = async (url, label) => {
   const response = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(15000) });
-  if (!response.ok) throw new Error(`${url} returned HTTP ${response.status}`);
+  if (!response.ok) throw new Error(`${label} returned HTTP ${response.status}`);
   return response.text();
 };
-const [deployedKey, sitemap] = await Promise.all([get(keyLocation), get(origin + "/sitemap.xml")]);
+const [deployedKey, sitemap] = await Promise.all([get(keyLocation, "Verification file"), get(origin + "/sitemap.xml", "Sitemap")]);
 if (deployedKey.trim() !== key) throw new Error("The live verification key does not match this checkout");
 
 const liveUrls = new Set([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]));
@@ -37,7 +35,7 @@ if (dryRun) {
     body: JSON.stringify({ host: new URL(origin).hostname, key, keyLocation, urlList }),
   });
   if (response.status !== 200 && response.status !== 202) {
-    throw new Error(`IndexNow returned HTTP ${response.status}: ${(await response.text()).slice(0, 200)}`);
+    throw new Error(`IndexNow returned HTTP ${response.status}`);
   }
   const status = response.status === 202 ? "accepted pending key validation" : "accepted";
   console.log(`IndexNow ${status} ${urlList.length} URL(s), HTTP ${response.status}.\n` + urlList.join("\n"));
