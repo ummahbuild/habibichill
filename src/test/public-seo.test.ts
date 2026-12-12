@@ -1,3 +1,4 @@
+import { renderArticleFeed } from "../../scripts/article-feed";
 import { describe, expect, it } from "vitest";
 import { blogPosts, getPostBySlug } from "@/data/blogPosts";
 import { renderArticleContent } from "@/lib/article-content";
@@ -34,5 +35,22 @@ describe("public article pages", () => {
     const html = renderArticleContent(['[Click](javascript:alert(1)) <img src=x>']);
     expect(html).toContain("&lt;img src=x&gt;");
     expect(html).not.toContain("<a ");
+  });
+});
+
+describe("article feed", () => {
+  it("publishes well-formed, fresh Atom entries with stable canonical IDs", () => {
+    const xml = new DOMParser().parseFromString(renderArticleFeed(blogPosts), "application/xml");
+    expect(xml.querySelector("parsererror")).toBeNull();
+    const entries = [...xml.querySelectorAll("entry")];
+    expect(entries.length).toBe(15);
+    const ids = entries.map((entry) => entry.querySelector("id")?.textContent);
+    expect(new Set(ids).size).toBe(entries.length);
+    expect(ids).toContain(SITE_URL + "/blogs/muslim-anger-journal-template");
+    const updated = entries.map((entry) => entry.querySelector("updated")?.textContent);
+    expect(updated).toEqual([...updated].sort().reverse());
+    for (const entry of entries) {
+      expect(entry.querySelector("link")?.getAttribute("href")).toBe(entry.querySelector("id")?.textContent);
+    }
   });
 });

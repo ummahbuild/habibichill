@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { SITE_URL } from "@/lib/public-seo";
 import { Share2, Check, Link2 } from "lucide-react";
 
 interface ShareButtonsProps {
@@ -16,7 +17,7 @@ const ShareButtons = ({ url, title, text, compact = false }: ShareButtonsProps) 
     setCanNativeShare(typeof navigator !== "undefined" && typeof navigator.share === "function");
   }, []);
 
-  const fullUrl = url.startsWith("http") ? url : `https://habibichill.com${url}`;
+  const fullUrl = new URL(url, SITE_URL).href;
   const shareText = text || title;
 
   const handleCopy = async () => {

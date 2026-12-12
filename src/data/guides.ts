@@ -99,12 +99,12 @@ export const guides = [
     steps: [
       {
         title: "Log Each Episode",
-        description: "After an anger episode, tap the Journal quick action. Record what triggered you, how intense it was (1-5), and what coping method you used.",
+        description: "After an anger episode, tap the Journal quick action. Record what triggered you, how intense it was (1–5), and how you responded.",
         tip: "The more episodes you log, the better the app understands your patterns.",
       },
       {
         title: "Review Your Patterns",
-        description: "The Me tab shows your anger frequency over time, common triggers, and which coping methods work best for you.",
+        description: "The Me tab shows your saved entries and recurring triggers so you can reflect on what you tried.",
         tip: "Look for time-of-day patterns — many people find they're more reactive at specific times.",
       },
       {
@@ -118,7 +118,7 @@ export const guides = [
     id: "wudu-guide",
     title: "Interactive Wudu Guide",
     emoji: "💧",
-    description: "A step-by-step visual guide to performing Wudu — the Prophet ﷺ recommended it as an anger remedy.",
+    description: "A step-by-step visual guide to making wudu if you want to pause and prepare for prayer.",
     steps: [
       {
         title: "Why Wudu for Anger",

@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import logo from "@/assets/habibichill-logo.png";
 import { guides } from "@/data/guides";
@@ -9,6 +9,15 @@ import SiteFooter from "@/components/SiteFooter";
 
 const GuidesPage = () => {
   const [openGuide, setOpenGuide] = useState<string | null>(null);
+
+  const { hash } = useLocation();
+
+  useEffect(() => {
+    const guide = guides.find(({ id }) => "#" + id === hash);
+    if (!guide) return;
+    setOpenGuide(guide.id);
+    document.getElementById(guide.id)?.scrollIntoView({ block: "start" });
+  }, [hash]);
 
   usePageSeo(guidesSeo);
 
@@ -55,7 +64,7 @@ const GuidesPage = () => {
               <motion.article
                 key={guide.id}
                 id={guide.id}
-                className="rounded-2xl border border-border bg-card overflow-hidden transition-shadow hover:shadow-calm"
+                className="scroll-mt-4 rounded-2xl border border-border bg-card overflow-hidden transition-shadow hover:shadow-calm"
                 initial={{ opacity: 0, y: 15 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}

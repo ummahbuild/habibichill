@@ -1,12 +1,13 @@
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import type { Plugin } from "vite";
+import { renderArticleFeed } from "./article-feed";
 import { blogPosts, getRelatedPosts } from "../src/data/blogPosts";
 import { getProductDetailPath, ummahProducts } from "../src/data/ummahProducts";
 import { guides } from "../src/data/guides";
 import { escapeHtml, renderArticleContent } from "../src/lib/article-content";
 import {
-  SITE_URL, homeHeading, homeSeo, blogHeading, blogSeo, guidesHeading, guidesSeo,
+  ARTICLE_FEED_PATH, SITE_URL, homeHeading, homeSeo, blogHeading, blogSeo, guidesHeading, guidesSeo,
   angerResources, getArticleSeo, getPageTags, type PageSeoOptions,
 } from "../src/lib/public-seo";
 
@@ -70,7 +71,7 @@ export const publicPages = (): Plugin => ({
       '<noscript><p>Enable JavaScript to use the interactive app. The articles and guides are available below.</p></noscript>' +
       '<h2>Islamic anger management resources</h2>' + links(angerResources);
     const articles = introduction(blogHeading, blogSeo.description) +
-      '<h2>Start here</h2>' + links(angerResources) + '<h2>All articles</h2>' + links(blogPosts.map(articleLink));
+      link({ path: ARTICLE_FEED_PATH, name: "Subscribe via Atom" }) + '<h2>Start here</h2>' + links(angerResources) + '<h2>All articles</h2>' + links(blogPosts.map(articleLink));
     const guideIndex = introduction(guidesHeading, guidesSeo.description) + guides.map((guide) =>
       '<section id="' + guide.id + '"><h2>' + escapeHtml(guide.title) + '</h2>' + paragraph(guide.description) +
       '<ol>' + guide.steps.map((step) => '<li><strong>' + escapeHtml(step.title) + '</strong>' +
@@ -90,6 +91,7 @@ export const publicPages = (): Plugin => ({
       writePage("app-shell.html", template.replace(headMarker, "<title>HabibiChill</title>")),
       writePage("blogs.html", render(blogSeo, articles)),
       writePage("guides.html", render(guidesSeo, guideIndex)),
+      writePage(ARTICLE_FEED_PATH.slice(1), renderArticleFeed(blogPosts)),
       writePage("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n' +
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + sitemap + '\n</urlset>\n'),
       ...blogPosts.map((post) => {

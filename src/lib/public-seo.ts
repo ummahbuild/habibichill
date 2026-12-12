@@ -1,6 +1,7 @@
 import type { BlogPost } from "../data/blogPosts";
 
 export const SITE_URL = "https://www.habibichill.com";
+export const ARTICLE_FEED_PATH = "/feed.xml";
 export const SITE_IMAGE = SITE_URL + "/habibichillmeta.png";
 
 export interface PageSeoOptions {
@@ -58,22 +59,27 @@ export const angerResources = [
   { path: "/blogs/dua-for-anger-quran-sunnah-supplications", name: "Dua to Say When Angry" },
   { path: "/blogs/prophet-muhammad-anger-management-hadith", name: "Hadith About Anger and Self-Control" },
   { path: "/blogs/quran-verses-patience-anger-control", name: "Qur’an Verses About Anger and Patience" },
+  { path: "/blogs/muslim-anger-journal-template", name: "Anger Journal Template and Example" },
 ];
 
 export const getArticleSeo = (post: BlogPost): PageSeoOptions => {
   const path = "/blogs/" + post.slug;
   const url = SITE_URL + path;
+  const imagePath = post.content.map((block) => block.match(/^!\[[^\]]*\]\((\/blog\/[a-z0-9-]+\.(?:jpg|png|webp))\)$/i)?.[1]).find(Boolean);
+  const image = imagePath ? SITE_URL + imagePath : undefined;
   return {
     title: post.title + " | HabibiChill",
     description: post.excerpt,
     path,
     type: "article",
+    image,
     jsonLd: {
       "@context": "https://schema.org",
       "@type": "BlogPosting",
       headline: post.title,
       description: post.excerpt,
       datePublished: post.date,
+      ...(image ? { image } : {}),
       ...(post.updated ? { dateModified: post.updated } : {}),
       author: { ...publisher, name: post.author },
       publisher,

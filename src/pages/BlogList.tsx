@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import { blogPosts } from "@/data/blogPosts";
 import logo from "@/assets/habibichill-logo.png";
 import { usePageSeo } from "@/hooks/use-page-seo";
-import { blogHeading, blogSeo, angerResources } from "@/lib/public-seo";
+import { ARTICLE_FEED_PATH, blogHeading, blogSeo, angerResources } from "@/lib/public-seo";
 import SiteFooter from "@/components/SiteFooter";
 
 const allCategories = Array.from(new Set(blogPosts.map((p) => p.category)));
@@ -80,6 +80,7 @@ const BlogList = () => {
           >
             {blogPosts.length} articles on Islamic anger management, Qur'anic wisdom, prophetic guidance, and practical guides.
           </motion.p>
+          <a href={ARTICLE_FEED_PATH} className="mt-4 inline-block text-sm text-primary underline">Subscribe via Atom</a>
         </div>
       </header>
 
