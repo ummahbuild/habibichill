@@ -86,7 +86,13 @@ export const publicPages = (): Plugin => ({
     ].map(({ path, ...page }) => '<url><loc>' + escapeHtml(SITE_URL + path) + '</loc>' +
       ("updated" in page ? '<lastmod>' + page.updated + '</lastmod>' : '') + '</url>').join("\n");
 
+    const indexNowKey = process.env.INDEXNOW_KEY?.trim();
+    if (indexNowKey && !/^[a-f0-9]{32}$/.test(indexNowKey)) {
+      throw new Error("INDEXNOW_KEY must be a 32-character hexadecimal string");
+    }
+
     await Promise.all([
+      ...(indexNowKey ? [writePage(indexNowKey + ".txt", indexNowKey + "\n")] : []),
       writePage("index.html", render(homeSeo, home)),
       writePage("app-shell.html", template.replace(headMarker, "<title>HabibiChill</title>")),
       writePage("blogs.html", render(blogSeo, articles)),

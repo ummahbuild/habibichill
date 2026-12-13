@@ -186,3 +186,13 @@ public deployment origin as `npm run verify:seo -- https://preview.example.com`.
 The check reads each public article directly and verifies its canonical URL,
 title and article schema. It also checks sitemap and Atom feed entries,
 permanent redirects and the HTTP 404 for an unknown article.
+
+### Notify IndexNow after content changes
+
+Configure `INDEXNOW_KEY` as a 32-character lowercase hexadecimal value in the
+production build environment. The build serves the verification file under a
+matching root filename when the variable is set. Keep the value out of git.
+Once a release is live, set the same variable in your shell and run
+`npm run notify:indexnow -- /blogs/example` with the paths that changed. Add `--dry-run` to validate the deployed verification
+key and sitemap membership without submitting URLs. IndexNow is independent of
+Google Search Console.
