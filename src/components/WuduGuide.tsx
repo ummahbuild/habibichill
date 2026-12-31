@@ -1,3 +1,4 @@
+import { useApp } from "@/context/AppContext";
 import { useState, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import ModalShell from "@/components/ModalShell";
@@ -140,6 +141,7 @@ interface WuduGuideProps {
 }
 
 const WuduGuide = ({ onClose }: WuduGuideProps) => {
+  const { logActivity } = useApp();
   const [currentStep, setCurrentStep] = useState(0);
   const [showDetails, setShowDetails] = useState(false);
   const [completed, setCompleted] = useState(false);
@@ -257,7 +259,7 @@ const WuduGuide = ({ onClose }: WuduGuideProps) => {
                   </button>
                 ) : (
                   <button
-                    onClick={() => setCompleted(true)}
+                    onClick={() => { setCompleted(true); logActivity("wudu", "Completed wudu guide"); }}
                     className="flex-1 rounded-xl bg-primary py-3 text-sm font-medium text-primary-foreground transition-all hover:scale-105 active:scale-95"
                   >
                     Complete Wudu ✨

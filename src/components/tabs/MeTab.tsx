@@ -1,3 +1,5 @@
+import { createBackup, parseBackup, applyBackup, resetHabibiChill, csvCell } from "@/lib/backup";
+import { appStorage } from "@/lib/storage";
 import { useState, useRef, useMemo } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { motion, AnimatePresence } from "framer-motion";
@@ -31,7 +33,7 @@ interface MeTabProps {
 }
 
 const MeTab = ({ onOpenJournal, onGoHome, onOpenPrayer }: MeTabProps) => {
-  const { sabrPoints, streak, angerLog, settings, updateSettings, setAppState, bookmarks, moodLog, updateMoodEntry, deleteMoodEntry, activityLog, prayerLog, prayerSettings } = useApp();
+  const { sabrPoints, streak, angerLog, settings, updateSettings, onboardingData, setOnboardingData, bookmarks, moodLog, updateMoodEntry, deleteMoodEntry, activityLog, prayerLog, prayerSettings } = useApp();
   const t = useTerminology();
 
   const achievements = [
@@ -81,8 +83,9 @@ const MeTab = ({ onOpenJournal, onGoHome, onOpenPrayer }: MeTabProps) => {
   // Intensity trend — starts from onboarding date
   const intensityData = useMemo(() => {
     const today = startOfDay(new Date());
-    const onboardedAt = localStorage.getItem("hc-onboarded-at");
-    const start = onboardedAt ? startOfDay(parseISO(onboardedAt)) : subDays(today, 13);
+    const onboardedAt = appStorage.getItem("hc-onboarded-at");
+    const savedStart = onboardedAt ? startOfDay(parseISO(onboardedAt)) : null;
+    const start = savedStart && Number.isFinite(+savedStart) && savedStart <= today ? savedStart : subDays(today, 13);
     // Cap to a reasonable max of 90 days
     const cappedStart = start < subDays(today, 90) ? subDays(today, 90) : start;
     const days = eachDayOfInterval({ start: cappedStart, end: today });
@@ -105,7 +108,7 @@ const MeTab = ({ onOpenJournal, onGoHome, onOpenPrayer }: MeTabProps) => {
     if (triggerData.length > 0) msgs.push(`Your top anger trigger is "${triggerData[0].name}" with ${triggerData[0].value} incidents.`);
     if (streak > 0) msgs.push(`You're on a ${streak}-day control streak! 🔥`);
     return msgs;
-  }, [angerLog, controlled, total, streak, triggerData]);
+  }, [controlled, total, streak, triggerData]);
 
   // Mood trend (last 7 unique entries)
   const last7Moods = moodLog.slice(0, 7);
@@ -159,70 +162,48 @@ const MeTab = ({ onOpenJournal, onGoHome, onOpenPrayer }: MeTabProps) => {
   }, [moodLog]);
 
   // Export/Import handlers
+  const download = (content: string, extension: string, type: string, name: string) => {
+    const url = URL.createObjectURL(new Blob([content], { type }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `habibichill-${name}-${localDateStr()}.${extension}`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
   const handleExportJSON = () => {
-    const data = {
-      exportDate: new Date().toISOString(), app: "HabibiChill", version: "1.2",
-      sabrPoints, streak, angerLog, bookmarks, moodLog, settings, activityLog, prayerLog, prayerSettings,
-      completedLessons: JSON.parse(localStorage.getItem("hc-completed-lessons") || "[]"),
-      dhikrCounts: JSON.parse(localStorage.getItem("hc-dhikr-counts") || "[0,0,0]"),
-    };
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a"); a.href = url;
-    a.download = `habibichill-backup-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click(); URL.revokeObjectURL(url);
+    try { download(JSON.stringify(createBackup(), null, 2), "json", "application/json", "backup"); }
+    catch { alert("Unable to export: saved data may be invalid. Your data has not been changed."); }
   };
-
   const handleExportCSV = () => {
-    if (angerLog.length === 0) return alert("No entries to export.");
-    const headers = "Date,Trigger,Situation,Intensity,Controlled,Reflection\n";
-    const rows = angerLog.map((e) =>
-      `"${new Date(e.date).toLocaleString()}","${e.trigger}","${(e.situation || "").replace(/"/g, '""')}",${e.intensity},${e.controlled ? "Yes" : "No"},"${(e.reflection || "").replace(/"/g, '""')}"`
-    ).join("\n");
-    const blob = new Blob([headers + rows], { type: "text/csv" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a"); a.href = url;
-    a.download = `habibichill-journal-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click(); URL.revokeObjectURL(url);
+    if (!angerLog.length) return alert("No entries to export.");
+    const rows = angerLog.map(e => [new Date(e.date).toLocaleString(), e.trigger, e.situation, e.intensity, e.controlled ? "Yes" : "No", e.reflection || ""].map(csvCell).join(","));
+    download(["Date,Trigger,Situation,Intensity,Controlled,Reflection", ...rows].join("\r\n"), "csv", "text/csv;charset=utf-8", "journal");
   };
-
-  const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      try {
-        const data = JSON.parse(ev.target?.result as string);
-        if (data.app !== "HabibiChill") { alert("This doesn't look like a HabibiChill backup file."); return; }
-        if (!confirm(`Import backup from ${new Date(data.exportDate).toLocaleDateString()}? This will replace ALL current data.`)) return;
-        if (data.angerLog) localStorage.setItem("hc-anger-log", JSON.stringify(data.angerLog));
-        if (data.sabrPoints !== undefined) localStorage.setItem("hc-sabr-points", String(data.sabrPoints));
-        if (data.streak !== undefined) localStorage.setItem("hc-streak", String(data.streak));
-        if (data.settings) localStorage.setItem("hc-settings", JSON.stringify(data.settings));
-        if (data.bookmarks) localStorage.setItem("hc-bookmarks", JSON.stringify(data.bookmarks));
-        if (data.moodLog) localStorage.setItem("hc-mood-log", JSON.stringify(data.moodLog));
-        if (data.activityLog) localStorage.setItem("hc-activity-log", JSON.stringify(data.activityLog));
-        if (data.prayerLog) localStorage.setItem("hc-prayer-log", JSON.stringify(data.prayerLog));
-        if (data.prayerSettings) localStorage.setItem("hc-prayer-settings", JSON.stringify(data.prayerSettings));
-        if (data.completedLessons) localStorage.setItem("hc-completed-lessons", JSON.stringify(data.completedLessons));
-        if (data.dhikrCounts) localStorage.setItem("hc-dhikr-counts", JSON.stringify(data.dhikrCounts));
-        window.location.reload();
-      } catch { alert("Failed to read backup file."); }
-    };
-    reader.readAsText(file);
-    if (fileInputRef.current) fileInputRef.current.value = "";
+    try {
+      if (file.size > 10 * 1024 * 1024) throw new Error("Backup exceeds 10 MB.");
+      const backup = parseBackup(JSON.parse(await file.text()));
+      if (!confirm(`Restore backup from ${new Date(backup.exportDate).toLocaleDateString()}? ${backup.legacy ? "Included data will be replaced; other data stays unchanged." : "Current backed-up data will be replaced."} Download a backup first if needed.`)) return;
+      applyBackup(backup.updates);
+      window.location.reload();
+    } catch (error) {
+      alert(error instanceof Error && !(error.name === "ZodError" || error.name === "SyntaxError") ? error.message : "Invalid HabibiChill backup. No data was changed.");
+    }
   };
 
   const handleDeleteJournal = () => {
     if (angerLog.length === 0) return;
     if (!confirm(`Delete all ${angerLog.length} journal entries? This cannot be undone.`)) return;
-    localStorage.setItem("hc-anger-log", "[]");
-    window.location.reload();
+    try { applyBackup(new Map([["hc-anger-log", "[]"]])); window.location.reload(); }
+    catch { alert("Could not delete the journal. Please try again."); }
   };
 
   // Notification permission
   const [notifEnabled, setNotifEnabled] = useState(() => {
-    return localStorage.getItem("hc-notif-enabled") === "true";
+    return appStorage.getItem("hc-notif-enabled") === "true";
   });
 
   const toggleNotifications = async () => {
@@ -231,14 +212,14 @@ const MeTab = ({ onOpenJournal, onGoHome, onOpenPrayer }: MeTabProps) => {
       const perm = await Notification.requestPermission();
       if (perm === "granted") {
         setNotifEnabled(true);
-        localStorage.setItem("hc-notif-enabled", "true");
+        appStorage.setItem("hc-notif-enabled", "true");
         scheduleReminders();
       } else {
         alert("Please allow notifications in your browser settings.");
       }
     } else {
       setNotifEnabled(false);
-      localStorage.setItem("hc-notif-enabled", "false");
+      appStorage.setItem("hc-notif-enabled", "false");
       clearReminders();
     }
   };
@@ -912,13 +893,22 @@ const MeTab = ({ onOpenJournal, onGoHome, onOpenPrayer }: MeTabProps) => {
               </label>
             </div>
 
+            <h2 className="mb-3 font-heading text-sm font-semibold uppercase tracking-wider text-muted-foreground">Experience</h2>
+            <label className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-4">
+              <span className="text-sm font-medium">Language style</span>
+              <select value={onboardingData.isMuslim ? "islamic" : "english"} onChange={e => setOnboardingData({...onboardingData, isMuslim: e.target.value === "islamic"})} className="min-h-11 max-w-[55%] rounded-lg border border-border bg-background px-2 text-sm">
+                <option value="islamic">Islamic terms</option><option value="english">Plain English</option>
+              </select>
+            </label>
+            <p className="mb-5 text-xs text-muted-foreground">English labels retain Islamic source material.</p>
+
             {/* Data */}
             <h2 className="mb-3 font-heading text-sm font-semibold uppercase tracking-wider text-muted-foreground">📦 Your Data</h2>
             <div className="mb-5 flex flex-col gap-2">
               <button onClick={handleExportJSON} className="flex items-center justify-between rounded-xl border border-border bg-card p-4 transition-colors hover:bg-muted">
                 <div className="text-left">
                   <span className="text-sm font-medium text-foreground">Download Backup (JSON)</span>
-                  <p className="text-xs text-muted-foreground">All data including settings & bookmarks</p>
+                  <p className="text-xs text-muted-foreground">Private journal, progress, preferences and bookmarks</p>
                 </div>
                 <span className="text-lg">💾</span>
               </button>
@@ -1003,9 +993,8 @@ const MeTab = ({ onOpenJournal, onGoHome, onOpenPrayer }: MeTabProps) => {
             <button
               onClick={() => {
                 if (confirm("Reset ALL data and go back to landing page? This cannot be undone.")) {
-                  localStorage.clear();
-                  setAppState("landing");
-                  window.location.reload();
+                  try { resetHabibiChill(); window.location.reload(); }
+                  catch { alert("Could not reset your data. Please try again."); }
                 }
               }}
               className="w-full rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10"
@@ -1032,11 +1021,11 @@ function scheduleReminders() {
 
   reminderIntervalId = setInterval(() => {
     const now = new Date();
-    const lastShown = localStorage.getItem("hc-last-reminder-date");
+    const lastShown = appStorage.getItem("hc-last-reminder-date");
     const today = localDateStr(now);
     if (lastShown === today) return;
     if (now.getHours() >= 9 && Notification.permission === "granted") {
-      localStorage.setItem("hc-last-reminder-date", today);
+      appStorage.setItem("hc-last-reminder-date", today);
       new Notification("HabibiChill 🧘", {
         body: "Time for your daily mood check-in and dhikr! Remember: patience is strength.",
         icon: "/web-app-manifest-192x192.png",
@@ -1051,11 +1040,11 @@ function clearReminders() {
     clearInterval(reminderIntervalId);
     reminderIntervalId = null;
   }
-  localStorage.removeItem("hc-reminder-interval");
+  appStorage.removeItem("hc-reminder-interval");
 }
 
 // Auto-start reminders if enabled
-if (typeof window !== "undefined" && localStorage.getItem("hc-notif-enabled") === "true" && "Notification" in window && Notification.permission === "granted") {
+if (typeof window !== "undefined" && appStorage.getItem("hc-notif-enabled") === "true" && "Notification" in window && Notification.permission === "granted") {
   scheduleReminders();
 }
 

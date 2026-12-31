@@ -28,11 +28,17 @@ export function migrateChallengeClaims(value: unknown, now = new Date()): string
   return [...dates];
 }
 
+export function isVerifiedToolActivity(entry: ActivityEntry) {
+  // Old releases logged these exact events upon opening a modal. Retain
+  // historical entries in the timeline, but do not score them as practice.
+  return !["Opened Dhikr Counter", "Opened Wudu Guide", "Started Silence Timer", "Started Breathing Exercise"].includes(entry.details || "");
+}
+
 export function bestDistinctToolDay(activities: ActivityEntry[]): number {
   const days = new Map<string, Set<string>>();
   const toolTypes = new Set(["breathing", "silence", "wudu", "dhikr", "reading", "quran_listen", "learning", "nafl"]);
   for (const entry of activities) {
-    if (!toolTypes.has(entry.type)) continue;
+    if (!toolTypes.has(entry.type) || !isVerifiedToolActivity(entry)) continue;
     const day = localDateStr(new Date(entry.date));
     const types = days.get(day) ?? new Set<string>();
     types.add(entry.type === "reading" || entry.type === "quran_listen" ? "quran" : entry.type);

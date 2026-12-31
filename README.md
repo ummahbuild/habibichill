@@ -196,3 +196,7 @@ Once a release is live, set the same variable in your shell and run
 `npm run notify:indexnow -- /blogs/example` with the paths that changed. Add `--dry-run` to validate the deployed verification
 key and sitemap membership without submitting URLs. IndexNow is independent of
 Google Search Console.
+
+### Local audit verification
+
+The branch `fix/audit-accessible-browsing-and-progress` disables automatic Vercel previews through its branch-specific `vercel.json` setting to avoid consuming build resources during the audit. Production and other branches are unaffected. Run `npm test`, `npm run lint`, `npx tsc -p tsconfig.app.json --noEmit`, and `npm run build` locally before review. Use a local browser at 320, 390, 768 and 1440 px to verify onboarding, fixed navigation, audio controls, backup restore, and the calming tools before merging.

@@ -1,3 +1,4 @@
+import { appStorage } from "@/lib/storage";
 import { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useApp } from "@/context/AppContext";
@@ -126,7 +127,7 @@ const QuranSunnahTab = ({ onPlayQuran, initialReadSurah, onClearInitialRead, pla
   const [searchQuery, setSearchQuery] = useState("");
   const [fontSize, setFontSize] = useState<"sm" | "md" | "lg">("md");
   const [lastPlayed, setLastPlayed] = useState<string | null>(() =>
-    localStorage.getItem("hc-last-played-surah")
+    appStorage.getItem("hc-last-played-surah")
   );
 
   // Handle incoming read navigation from other tabs
@@ -224,7 +225,7 @@ const QuranSunnahTab = ({ onPlayQuran, initialReadSurah, onClearInitialRead, pla
 
   const handlePlayQuran = (surahId: string) => {
     setLastPlayed(surahId);
-    localStorage.setItem("hc-last-played-surah", surahId);
+    appStorage.setItem("hc-last-played-surah", surahId);
     onPlayQuran(surahId);
   };
 
@@ -238,7 +239,7 @@ const QuranSunnahTab = ({ onPlayQuran, initialReadSurah, onClearInitialRead, pla
       ]);
       const [arabicData, translationData] = await Promise.all([arabicRes.json(), translationRes.json()]);
       if (arabicData.data && translationData.data) {
-        const combinedVerses: QuranVerse[] = arabicData.data.ayahs.map((ayah: any, i: number) => ({
+        const combinedVerses: QuranVerse[] = arabicData.data.ayahs.map((ayah: { numberInSurah: number; text: string }, i: number) => ({
           number: ayah.numberInSurah,
           arabic: ayah.text,
           translation: translationData.data.ayahs[i]?.text || "",

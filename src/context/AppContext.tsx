@@ -1,5 +1,7 @@
+import { appStorage } from "@/lib/storage";
 import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
-import { localDateStr, readLocalJson } from "@/lib/utils";
+import { readValidated as readLocalJson } from "@/lib/backup";
+import { localDateStr } from "@/lib/utils";
 
 type AppState = "landing" | "onboarding" | "app";
 
@@ -127,8 +129,8 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export const AppProvider = ({ children }: { children: ReactNode }) => {
   const [appState, setAppStateInternal] = useState<AppState>(() => {
-    const saved = localStorage.getItem("hc-app-state");
-    return (saved as AppState) || "landing";
+    const saved = appStorage.getItem("hc-app-state");
+    return saved === "app" || saved === "onboarding" ? saved : "landing";
   });
 
   const [onboardingData, setOnboardingDataInternal] = useState<OnboardingData>(() =>
@@ -136,11 +138,11 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
   );
 
   const [sabrPoints, setSabrPoints] = useState(() => {
-    return parseInt(localStorage.getItem("hc-sabr-points") || "0");
+    return readLocalJson("hc-sabr-points", 0);
   });
 
   const [streak, setStreak] = useState(() => {
-    return parseInt(localStorage.getItem("hc-streak") || "0");
+    return readLocalJson("hc-streak", 0);
   });
 
   const [angerLog, setAngerLog] = useState<AngerEntry[]>(() => readLocalJson("hc-anger-log", []));
@@ -172,18 +174,18 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
 
   const setAppState = (state: AppState) => {
     setAppStateInternal(state);
-    localStorage.setItem("hc-app-state", state);
+    appStorage.setItem("hc-app-state", state);
   };
 
   const setOnboardingData = (data: OnboardingData) => {
     setOnboardingDataInternal(data);
-    localStorage.setItem("hc-onboarding", JSON.stringify(data));
+    appStorage.setItem("hc-onboarding", JSON.stringify(data));
   };
 
   const addSabrPoints = (points: number) => {
     setSabrPoints((prev) => {
       const next = prev + points;
-      localStorage.setItem("hc-sabr-points", String(next));
+      appStorage.setItem("hc-sabr-points", String(next));
       return next;
     });
   };
@@ -196,15 +198,17 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     };
     setAngerLog((prev) => {
       const next = [newEntry, ...prev];
-      localStorage.setItem("hc-anger-log", JSON.stringify(next));
+      appStorage.setItem("hc-anger-log", JSON.stringify(next));
       return next;
     });
     if (entry.controlled) {
       addSabrPoints(10);
       setStreak((prev) => {
         const today = localDateStr();
-        const yesterday = localDateStr(new Date(Date.now() - 86400000));
-        const lastStreakDay = localStorage.getItem("hc-streak-day");
+        const previousDay = new Date();
+        previousDay.setDate(previousDay.getDate() - 1);
+        const yesterday = localDateStr(previousDay);
+        const lastStreakDay = appStorage.getItem("hc-streak-day");
 
         // Only count once per calendar day
         if (lastStreakDay === today) return prev;
@@ -214,22 +218,22 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         else if (lastStreakDay && lastStreakDay !== today) next = 1;
         else if (!lastStreakDay && prev > 0) next = prev + 1; // migrate old counter
 
-        localStorage.setItem("hc-streak", String(next));
-        localStorage.setItem("hc-streak-day", today);
+        appStorage.setItem("hc-streak", String(next));
+        appStorage.setItem("hc-streak-day", today);
         return next;
       });
     } else {
       // Lost control breaks the streak
       setStreak(0);
-      localStorage.setItem("hc-streak", "0");
-      localStorage.removeItem("hc-streak-day");
+      appStorage.setItem("hc-streak", "0");
+      appStorage.removeItem("hc-streak-day");
     }
   };
 
   const updateSettings = (partial: Partial<AppSettings>) => {
     setSettings((prev) => {
       const next = { ...prev, ...partial };
-      localStorage.setItem("hc-settings", JSON.stringify(next));
+      appStorage.setItem("hc-settings", JSON.stringify(next));
       return next;
     });
   };
@@ -238,7 +242,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     setBookmarks((prev) => {
       if (prev.some((b) => b.contentId === bookmark.contentId)) return prev;
       const next = [{ ...bookmark, id: crypto.randomUUID(), savedAt: new Date().toISOString() }, ...prev];
-      localStorage.setItem("hc-bookmarks", JSON.stringify(next));
+      appStorage.setItem("hc-bookmarks", JSON.stringify(next));
       return next;
     });
   };
@@ -246,7 +250,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
   const removeBookmark = (id: string) => {
     setBookmarks((prev) => {
       const next = prev.filter((b) => b.id !== id);
-      localStorage.setItem("hc-bookmarks", JSON.stringify(next));
+      appStorage.setItem("hc-bookmarks", JSON.stringify(next));
       return next;
     });
   };
@@ -259,17 +263,17 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     const timeOfDay = hour < 6 ? "night" : hour < 12 ? "morning" : hour < 17 ? "afternoon" : hour < 21 ? "evening" : "night";
     setMoodLog((prev) => {
       const next = [{ id: crypto.randomUUID(), date: now.toISOString(), mood, note, timeOfDay }, ...prev];
-      localStorage.setItem("hc-mood-log", JSON.stringify(next));
+      appStorage.setItem("hc-mood-log", JSON.stringify(next));
       return next;
     });
     // Also log as activity
-    logActivity("mood_checkin", `Mood: ${mood}/5${note ? ` — ${note}` : ""}`);
+    logActivity("mood_checkin", "Mood check-in");
   };
 
   const updateMoodEntry = (id: string, mood: number, note?: string) => {
     setMoodLog((prev) => {
       const next = prev.map((e) => e.id === id ? { ...e, mood, note } : e);
-      localStorage.setItem("hc-mood-log", JSON.stringify(next));
+      appStorage.setItem("hc-mood-log", JSON.stringify(next));
       return next;
     });
   };
@@ -277,7 +281,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
   const deleteMoodEntry = (id: string) => {
     setMoodLog((prev) => {
       const next = prev.filter((e) => e.id !== id);
-      localStorage.setItem("hc-mood-log", JSON.stringify(next));
+      appStorage.setItem("hc-mood-log", JSON.stringify(next));
       return next;
     });
   };
@@ -292,7 +296,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         durationSeconds,
       };
       const next = [entry, ...prev].slice(0, 500); // Keep last 500
-      localStorage.setItem("hc-activity-log", JSON.stringify(next));
+      appStorage.setItem("hc-activity-log", JSON.stringify(next));
       return next;
     });
   };
@@ -308,7 +312,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         toolsUsed,
       };
       const next = [entry, ...prev].slice(0, 500);
-      localStorage.setItem("hc-prayer-log", JSON.stringify(next));
+      appStorage.setItem("hc-prayer-log", JSON.stringify(next));
       return next;
     });
     addSabrPoints(5);
@@ -337,7 +341,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
       if (typeof next.method !== "number" || !Number.isFinite(next.method)) {
         next.method = prev.method || 2;
       }
-      localStorage.setItem("hc-prayer-settings", JSON.stringify(next));
+      appStorage.setItem("hc-prayer-settings", JSON.stringify(next));
       return next;
     });
   };

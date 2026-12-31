@@ -53,7 +53,7 @@ const SurahPage = () => {
           revelationType: arabicData.data.revelationType,
         });
 
-        const combined: Verse[] = arabicData.data.ayahs.map((ayah: any, i: number) => ({
+        const combined: Verse[] = arabicData.data.ayahs.map((ayah: { numberInSurah: number; text: string }, i: number) => ({
           number: ayah.numberInSurah,
           arabic: ayah.text,
           translation: translationData.data.ayahs[i]?.text || "",
@@ -79,7 +79,7 @@ const SurahPage = () => {
     if (navigator.share) {
       try {
         await navigator.share({ title, url });
-      } catch {}
+      } catch { /* User cancelled sharing. */ }
     } else {
       await navigator.clipboard.writeText(url);
       alert("Link copied!");

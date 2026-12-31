@@ -1,4 +1,5 @@
-import { Suspense } from "react";
+import { storageFailed, subscribeStorageFailure } from "@/lib/storage";
+import { Suspense, useSyncExternalStore } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -32,9 +33,15 @@ const PageFallback = () => (
   </div>
 );
 
+const StorageWarning = () => {
+  const failed = useSyncExternalStore(subscribeStorageFailure, storageFailed, () => false);
+  return failed ? <div role="alert" className="border-b border-warning bg-card px-4 py-3 text-center text-sm text-foreground">Browser storage is unavailable or full. Changes may be lost on reload. Download a backup in Me → Settings before leaving.</div> : null;
+};
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <AppProvider>
+      <StorageWarning />
       <TooltipProvider>
         <Toaster />
         <Sonner />

@@ -1,3 +1,5 @@
+import { useApp } from "@/context/AppContext";
+import { appStorage } from "@/lib/storage";
 import { useState, useRef, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate } from "react-router-dom";
@@ -36,6 +38,9 @@ interface QuranPlayerProps {
 
 const QuranPlayer = ({ currentSurahId, onChangeSurah, onClose }: QuranPlayerProps) => {
   const navigate = useNavigate();
+  const { logActivity } = useApp();
+  const logRef = useRef(logActivity);
+  logRef.current = logActivity;
   const [isPlaying, setIsPlaying] = useState(false);
   const [showPicker, setShowPicker] = useState(false);
   const [showReciterPicker, setShowReciterPicker] = useState(false);
@@ -44,7 +49,7 @@ const QuranPlayer = ({ currentSurahId, onChangeSurah, onClose }: QuranPlayerProp
   const [duration, setDuration] = useState(0);
   const [audioError, setAudioError] = useState(false);
   const [reciter, setReciter] = useState(() =>
-    localStorage.getItem("hc-reciter") || "ar.alafasy"
+    reciters.find(r => r.id === appStorage.getItem("hc-reciter"))?.id || "ar.alafasy"
   );
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const playNextRef = useRef(() => {});
@@ -77,6 +82,7 @@ const QuranPlayer = ({ currentSurahId, onChangeSurah, onClose }: QuranPlayerProp
 
     setLoading(true);
     setProgress(0);
+    setDuration(0);
     setAudioError(false);
 
     const url = getAudioUrl(currentSurahId, reciter);
@@ -84,7 +90,11 @@ const QuranPlayer = ({ currentSurahId, onChangeSurah, onClose }: QuranPlayerProp
     audio.load();
 
     // Attach event handlers
+    let logged = false;
     const onPlay = () => { setIsPlaying(true); setLoading(false); setAudioError(false); };
+    const onPlaying = () => {
+      if (!logged) { logged = true; logRef.current("quran_listen", `Surah ${currentSurahId} playback started`); }
+    };
     const onPause = () => setIsPlaying(false);
     const onEnded = () => playNextRef.current();
     const onTimeUpdate = () => {
@@ -95,6 +105,7 @@ const QuranPlayer = ({ currentSurahId, onChangeSurah, onClose }: QuranPlayerProp
     const onError = () => { setLoading(false); setAudioError(true); };
 
     audio.addEventListener("play", onPlay);
+    audio.addEventListener("playing", onPlaying);
     audio.addEventListener("pause", onPause);
     audio.addEventListener("ended", onEnded);
     audio.addEventListener("timeupdate", onTimeUpdate);
@@ -107,6 +118,7 @@ const QuranPlayer = ({ currentSurahId, onChangeSurah, onClose }: QuranPlayerProp
 
     return () => {
       audio.removeEventListener("play", onPlay);
+      audio.removeEventListener("playing", onPlaying);
       audio.removeEventListener("pause", onPause);
       audio.removeEventListener("ended", onEnded);
       audio.removeEventListener("timeupdate", onTimeUpdate);
@@ -165,7 +177,7 @@ const QuranPlayer = ({ currentSurahId, onChangeSurah, onClose }: QuranPlayerProp
 
   const handleReciterChange = (reciterId: string) => {
     setReciter(reciterId);
-    localStorage.setItem("hc-reciter", reciterId);
+    appStorage.setItem("hc-reciter", reciterId);
     setShowReciterPicker(false);
   };
 
@@ -185,7 +197,7 @@ const QuranPlayer = ({ currentSurahId, onChangeSurah, onClose }: QuranPlayerProp
         initial={{ y: 80, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         exit={{ y: 80, opacity: 0 }}
-        className="fixed bottom-[4.5rem] left-0 right-0 z-30 border-t border-border bg-card/95 backdrop-blur-md px-4 py-2 safe-area-bottom"
+        className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] left-0 right-0 z-30 border-t border-border bg-card/95 backdrop-blur-md px-4 py-2"
       >
         {/* Native range provides keyboard, touch and screen reader seeking. */}
         <div className="mx-auto max-w-lg">

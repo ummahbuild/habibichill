@@ -1,3 +1,4 @@
+import { useApp } from "@/context/AppContext";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import ModalShell from "@/components/ModalShell";
@@ -65,30 +66,25 @@ interface BreathingExerciseProps {
 }
 
 const BreathingExercise = ({ onClose }: BreathingExerciseProps) => {
+  const { logActivity } = useApp();
+  const recorded = useRef(false);
+  const [endedEarly, setEndedEarly] = useState(false);
   const [selectedTechnique, setSelectedTechnique] = useState<Technique | null>(null);
   const [started, setStarted] = useState(false);
   const [phaseIndex, setPhaseIndex] = useState(0);
   const [cycleCount, setCycleCount] = useState(0);
   const [secondsLeft, setSecondsLeft] = useState(4);
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const phases = selectedTechnique?.phases ?? techniques[0].phases;
   const totalCycles = selectedTechnique?.cycles ?? 5;
   const phase = phases[phaseIndex];
-  const done = cycleCount >= totalCycles;
+  const done = endedEarly || cycleCount >= totalCycles;
 
-  const handleClose = useCallback(() => {
-    if (intervalRef.current) clearInterval(intervalRef.current);
-    onClose();
-  }, [onClose]);
-
-  useEffect(() => {
-    return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-    };
-  }, []);
+  const handleClose = useCallback(() => onClose(), [onClose]);
 
   const startTechnique = (t: Technique) => {
+    recorded.current = false;
+    setEndedEarly(false);
     setSelectedTechnique(t);
     setPhaseIndex(0);
     setCycleCount(0);
@@ -98,21 +94,23 @@ const BreathingExercise = ({ onClose }: BreathingExerciseProps) => {
 
   useEffect(() => {
     if (!started || done) return;
-    intervalRef.current = setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
-          const nextPhaseIndex = (phaseIndex + 1) % phases.length;
-          if (nextPhaseIndex === 0) {
-            setCycleCount((c) => c + 1);
-          }
-          setPhaseIndex(nextPhaseIndex);
-          return phases[nextPhaseIndex].duration;
-        }
-        return prev - 1;
-      });
+    const timeout = setTimeout(() => {
+      if (secondsLeft > 1) setSecondsLeft(secondsLeft - 1);
+      else {
+        const next = (phaseIndex + 1) % phases.length;
+        if (next === 0) setCycleCount(c => c + 1);
+        setPhaseIndex(next);
+        setSecondsLeft(phases[next].duration);
+      }
     }, 1000);
-    return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
-  }, [started, phaseIndex, done, phases]);
+    return () => clearTimeout(timeout);
+  }, [started, done, secondsLeft, phaseIndex, phases]);
+  useEffect(() => {
+    if (started && !endedEarly && cycleCount >= totalCycles && !recorded.current) {
+      recorded.current = true;
+      logActivity("breathing", selectedTechnique?.name, phases.reduce((sum,p) => sum + p.duration, 0) * totalCycles);
+    }
+  }, [started, endedEarly, cycleCount, totalCycles, logActivity, selectedTechnique, phases]);
 
   const scaleMap: Record<string, number[]> = {
     Inhale: [0.6, 1.3],
@@ -204,7 +202,7 @@ const BreathingExercise = ({ onClose }: BreathingExerciseProps) => {
               </AnimatePresence>
 
               <button
-                onClick={() => { if (intervalRef.current) clearInterval(intervalRef.current); setCycleCount(totalCycles); }}
+                onClick={() => { setEndedEarly(true); }}
                 className="rounded-xl border border-border bg-card px-6 py-3 text-sm font-medium text-foreground transition-colors hover:bg-muted"
               >
                 End Early
@@ -222,7 +220,7 @@ const BreathingExercise = ({ onClose }: BreathingExerciseProps) => {
                 ✨
               </motion.span>
               <h2 className="mb-2 font-heading text-2xl font-bold text-foreground">Beautiful!</h2>
-              <p className="mb-4 text-sm text-muted-foreground">You completed {totalCycles} breathing cycles with dhikr.</p>
+              <p className="mb-4 text-sm text-muted-foreground">{endedEarly ? `You paused after ${cycleCount} full breathing cycles. Come back whenever you are ready.` : `You completed ${totalCycles} breathing cycles with dhikr.`}</p>
               <div className="mb-6 rounded-2xl bg-gradient-calm border border-border p-4">
                 <p className="mb-1 font-arabic text-lg leading-relaxed text-foreground" dir="rtl">أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ</p>
                 <p className="mb-1 text-sm text-muted-foreground italic">"Verily, in the remembrance of Allah do hearts find rest."</p>
@@ -230,7 +228,7 @@ const BreathingExercise = ({ onClose }: BreathingExerciseProps) => {
               </div>
               <div className="flex gap-3">
                 <button
-                  onClick={() => { setStarted(false); setSelectedTechnique(null); setCycleCount(0); setPhaseIndex(0); }}
+                  onClick={() => { setStarted(false); setEndedEarly(false); setSelectedTechnique(null); setCycleCount(0); setPhaseIndex(0); }}
                   className="flex-1 rounded-xl border border-border bg-card py-4 font-heading font-semibold text-foreground transition-all hover:bg-muted"
                 >
                   Try Another

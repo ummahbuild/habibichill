@@ -1,4 +1,6 @@
-import { useState, useEffect } from "react";
+import { useApp } from "@/context/AppContext";
+import { appStorage } from "@/lib/storage";
+import { useRef, useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import ModalShell from "@/components/ModalShell";
 import ShareButtons from "@/components/ShareButtons";
@@ -38,19 +40,20 @@ interface DhikrCounterProps {
 }
 
 const DhikrCounter = ({ onClose }: DhikrCounterProps) => {
+  const { logActivity } = useApp();
   const [activeIndex, setActiveIndex] = useState(0);
   const [counts, setCounts] = useState<number[]>(() => {
     try {
-      const saved = localStorage.getItem("hc-dhikr-counts");
+      const saved = appStorage.getItem("hc-dhikr-counts");
       const parsed = saved ? JSON.parse(saved) : [0, 0, 0];
-      return Array.isArray(parsed) && parsed.length === 3 ? parsed.map((n) => Number(n) || 0) : [0, 0, 0];
+      return Array.isArray(parsed) && parsed.length === 3 ? parsed.map((n, i) => Math.max(0, Math.min(dhikrs[i].target, Math.floor(Number(n) || 0)))) : [0, 0, 0];
     } catch {
       return [0, 0, 0];
     }
   });
   const [showReward, setShowReward] = useState(false);
   const [completed, setCompleted] = useState(false);
-  const [showIntro, setShowIntro] = useState(() => !localStorage.getItem("hc-dhikr-seen"));
+  const [showIntro, setShowIntro] = useState(() => !appStorage.getItem("hc-dhikr-seen"));
 
   const current = dhikrs[activeIndex];
   const count = counts[activeIndex];
@@ -59,9 +62,15 @@ const DhikrCounter = ({ onClose }: DhikrCounterProps) => {
   const totalTarget = dhikrs.reduce((a, d) => a + d.target, 0);
   const allComplete = dhikrs.every((d, i) => counts[i] >= d.target);
 
+  const previouslyComplete = useRef(allComplete);
+  useEffect(() => {
+    if (allComplete && !previouslyComplete.current) logActivity("dhikr", "Completed dhikr counter");
+    previouslyComplete.current = allComplete;
+  }, [allComplete, logActivity]);
+
   // Save counts to localStorage
   useEffect(() => {
-    localStorage.setItem("hc-dhikr-counts", JSON.stringify(counts));
+    appStorage.setItem("hc-dhikr-counts", JSON.stringify(counts));
   }, [counts]);
 
   useEffect(() => {
@@ -119,7 +128,7 @@ const DhikrCounter = ({ onClose }: DhikrCounterProps) => {
               </div>
             </div>
             <button
-              onClick={() => { setShowIntro(false); localStorage.setItem("hc-dhikr-seen", "1"); }}
+              onClick={() => { setShowIntro(false); appStorage.setItem("hc-dhikr-seen", "1"); }}
               className="rounded-xl bg-primary px-8 py-3 font-heading font-semibold text-primary-foreground shadow-calm transition-all hover:scale-105 active:scale-95"
             >
               Start Counting

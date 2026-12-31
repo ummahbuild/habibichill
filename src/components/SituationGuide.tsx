@@ -1,3 +1,4 @@
+import { useApp } from "@/context/AppContext";
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import ModalShell from "@/components/ModalShell";
@@ -96,6 +97,10 @@ interface SituationGuideProps {
 }
 
 const SituationGuide = ({ onClose }: SituationGuideProps) => {
+  const { onboardingData } = useApp();
+  const recommended: Record<string, string> = { "Marriage/Relationship": "marriage", "Online Arguments": "online", "Family Disputes": "family", "Workplace Stress": "workplace", "Traffic/Road Rage": "traffic", Parenting: "parenting" };
+  const preferred = recommended[onboardingData.topTrigger];
+  const ordered = [...situations].sort((a,b) => Number(b.id === preferred) - Number(a.id === preferred));
   const [selected, setSelected] = useState<string | null>(null);
   const situation = situations.find((s) => s.id === selected);
 
@@ -110,7 +115,7 @@ const SituationGuide = ({ onClose }: SituationGuideProps) => {
               <h2 className="mb-2 text-center font-heading text-2xl font-bold text-foreground">What's the situation?</h2>
               <p className="mb-6 text-center text-sm text-muted-foreground">Get tailored guidance based on your context</p>
               <div className="grid grid-cols-2 gap-3">
-                {situations.map((s) => (
+                {ordered.map((s) => (
                   <button
                     key={s.id}
                     onClick={() => setSelected(s.id)}

@@ -119,7 +119,7 @@ const EntryDetail = ({ entry, onClose }: { entry: AngerEntry; onClose: () => voi
 };
 
 const HomeTab = ({ onPlayQuran, onNavigateToRead, onOpenDhikr, onOpenWudu, onOpenJournal, onOpenSituations, onOpenSilenceTimer, onOpenBreathing, onOpenPrayer }: HomeTabProps) => {
-  const { sabrPoints, streak, angerLog, moodLog, addMoodEntry } = useApp();
+  const { sabrPoints, streak, angerLog, moodLog, addMoodEntry, onboardingData } = useApp();
   const t = useTerminology();
   const isMobile = useIsMobile();
   const todayIndex = Math.floor(Date.now() / 86400000) % wisdoms.length;
@@ -211,6 +211,12 @@ const HomeTab = ({ onPlayQuran, onNavigateToRead, onOpenDhikr, onOpenWudu, onOpe
         </div>
       </div>
 
+      {onboardingData.topTrigger && onboardingData.topTrigger !== "Other" && (
+        <button onClick={onOpenSituations} className="mb-4 flex w-full items-center justify-between gap-3 rounded-2xl border border-primary/20 bg-primary/5 p-4 text-left">
+          <span className="min-w-0"><span className="block text-xs font-semibold text-primary">Suggested guide</span><span className="block break-words font-heading font-bold">{onboardingData.topTrigger}</span><span className="block text-xs text-muted-foreground">Practice a response before the next difficult moment.</span></span>
+          <span aria-hidden="true" className="shrink-0 text-primary">→</span>
+        </button>
+      )}
       {/* Daily Mood Check-in */}
       <div className="mb-5 rounded-2xl border border-border bg-card p-4">
         <div className="flex items-center justify-between mb-3">

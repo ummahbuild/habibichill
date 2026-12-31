@@ -24,6 +24,9 @@ const ModalShell = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
 
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+
   useEffect(() => {
     previousFocus.current = document.activeElement as HTMLElement | null;
 
@@ -44,7 +47,7 @@ const ModalShell = ({
       if (e.key === "Escape") {
         e.preventDefault();
         e.stopPropagation();
-        onClose();
+        closeRef.current();
         return;
       }
       if (e.key !== "Tab") return;
@@ -79,7 +82,7 @@ const ModalShell = ({
       document.body.style.overflow = prevOverflow;
       previousFocus.current?.focus?.();
     };
-  }, [onClose]);
+  }, []);
 
   return (
     <div
@@ -89,14 +92,14 @@ const ModalShell = ({
       aria-labelledby={labelledById}
       tabIndex={-1}
       className={cn(
-        "fixed inset-0 z-50 overflow-y-auto bg-background/95 backdrop-blur-sm outline-none",
+        "fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-background/95 backdrop-blur-sm outline-none",
         className,
       )}
     >
       <span id={labelledById} className="sr-only">
         {title}
       </span>
-      <div className={cn("relative min-h-full", contentClassName)}>{children}</div>
+      <div className={cn("relative w-full min-h-full", contentClassName)}>{children}</div>
     </div>
   );
 };

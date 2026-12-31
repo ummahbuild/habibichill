@@ -3,9 +3,10 @@ import { useSearchParams } from "react-router-dom";
 import { homeSeo } from "@/lib/public-seo";
 import { usePageSeo } from "@/hooks/use-page-seo";
 import { useApp } from "@/context/AppContext";
-import LandingPage from "@/pages/LandingPage";
-import OnboardingFlow from "@/pages/OnboardingFlow";
-import Dashboard from "@/pages/Dashboard";
+import { lazyWithRetry } from "@/lib/lazyWithRetry";
+const LandingPage = lazyWithRetry(() => import("@/pages/LandingPage"));
+const OnboardingFlow = lazyWithRetry(() => import("@/pages/OnboardingFlow"));
+const Dashboard = lazyWithRetry(() => import("@/pages/Dashboard"));
 
 const Index = () => {
   const { appState, setAppState } = useApp();

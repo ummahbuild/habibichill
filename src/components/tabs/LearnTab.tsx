@@ -1,3 +1,5 @@
+import { readValidated } from "@/lib/backup";
+import { appStorage } from "@/lib/storage";
 import { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -911,8 +913,7 @@ const FlashcardMode = ({ onBack }: { onBack: () => void }) => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const [mastered, setMastered] = useState<string[]>(() => {
-    const saved = localStorage.getItem("hc-flashcard-mastered");
-    return saved ? JSON.parse(saved) : [];
+    return readValidated<string[]>("hc-flashcard-mastered", []);
   });
 
   const remaining = cards.filter(c => !mastered.includes(c.id));
@@ -921,7 +922,7 @@ const FlashcardMode = ({ onBack }: { onBack: () => void }) => {
   const markMastered = () => {
     const next = [...mastered, card.id];
     setMastered(next);
-    localStorage.setItem("hc-flashcard-mastered", JSON.stringify(next));
+    appStorage.setItem("hc-flashcard-mastered", JSON.stringify(next));
     setFlipped(false);
     if (currentIndex >= remaining.length - 1) setCurrentIndex(0);
   };
@@ -941,7 +942,7 @@ const FlashcardMode = ({ onBack }: { onBack: () => void }) => {
         <h2 className="font-heading text-xl font-bold text-foreground mb-2">All Cards Mastered!</h2>
         <p className="text-sm text-muted-foreground mb-4">You've reviewed all {cards.length} flashcards.</p>
         <button
-          onClick={() => { setMastered([]); localStorage.removeItem("hc-flashcard-mastered"); }}
+          onClick={() => { setMastered([]); appStorage.removeItem("hc-flashcard-mastered"); }}
           className="rounded-xl bg-primary/10 px-5 py-2.5 text-sm font-semibold text-primary hover:bg-primary/20 transition-colors"
         >
           Reset & Start Over
@@ -1018,8 +1019,7 @@ const FlashcardMode = ({ onBack }: { onBack: () => void }) => {
 const LearnTab = () => {
   const [openLessonId, setOpenLessonId] = useState<number | null>(null);
   const [completedLessons, setCompletedLessons] = useState<number[]>(() => {
-    const saved = localStorage.getItem("hc-completed-lessons");
-    return saved ? JSON.parse(saved) : [1, 2];
+    return readValidated<number[]>("hc-completed-lessons", []);
   });
   const [expandedSection, setExpandedSection] = useState<string | null>(null);
   const [activeCategory, setActiveCategory] = useState("All");
@@ -1027,37 +1027,32 @@ const LearnTab = () => {
   const [showAchievements, setShowAchievements] = useState(false);
   const [showFlashcards, setShowFlashcards] = useState(false);
   const [dailyGoal, setDailyGoal] = useState(() => {
-    return parseInt(localStorage.getItem("hc-learn-daily-goal") || "10");
+    return readValidated("hc-learn-daily-goal", 10);
   });
   const [todayMinutes, setTodayMinutes] = useState(() => {
-    const saved = localStorage.getItem("hc-learn-today-minutes");
-    if (!saved) return 0;
-    const { date, minutes } = JSON.parse(saved);
+    const { date, minutes } = readValidated("hc-learn-today-minutes", { date: "", minutes: 0 });
     return date === new Date().toDateString() ? minutes : 0;
   });
   const [lessonRatings, setLessonRatings] = useState<Record<number, number>>(() => {
-    const saved = localStorage.getItem("hc-lesson-ratings");
-    return saved ? JSON.parse(saved) : {};
+    return readValidated<Record<number, number>>("hc-lesson-ratings", {});
   });
   const [readingTime, setReadingTime] = useState<number>(() => {
-    return parseInt(localStorage.getItem("hc-learn-reading-time") || "0");
+    return readValidated("hc-learn-reading-time", 0);
   });
   const [streak, setStreak] = useState(() => {
-    const saved = localStorage.getItem("hc-learn-streak");
-    if (!saved) return { count: 0, lastDate: "" };
-    return JSON.parse(saved);
+    return readValidated("hc-learn-streak", { count: 0, lastDate: "" });
   });
 
   useEffect(() => {
-    localStorage.setItem("hc-completed-lessons", JSON.stringify(completedLessons));
+    appStorage.setItem("hc-completed-lessons", JSON.stringify(completedLessons));
   }, [completedLessons]);
 
   useEffect(() => {
-    localStorage.setItem("hc-learn-streak", JSON.stringify(streak));
+    appStorage.setItem("hc-learn-streak", JSON.stringify(streak));
   }, [streak]);
 
   useEffect(() => {
-    localStorage.setItem("hc-lesson-ratings", JSON.stringify(lessonRatings));
+    appStorage.setItem("hc-lesson-ratings", JSON.stringify(lessonRatings));
   }, [lessonRatings]);
 
   // Track reading time & daily minutes when lesson is open
@@ -1066,12 +1061,12 @@ const LearnTab = () => {
     const interval = setInterval(() => {
       setReadingTime(prev => {
         const next = prev + 1;
-        localStorage.setItem("hc-learn-reading-time", String(next));
+        appStorage.setItem("hc-learn-reading-time", String(next));
         return next;
       });
       setTodayMinutes(prev => {
         const next = prev + 1;
-        localStorage.setItem("hc-learn-today-minutes", JSON.stringify({ date: new Date().toDateString(), minutes: next }));
+        appStorage.setItem("hc-learn-today-minutes", JSON.stringify({ date: new Date().toDateString(), minutes: next }));
         return next;
       });
     }, 60000);
@@ -1417,24 +1412,23 @@ const LessonView = ({ lesson, completed, expandedSection, onToggleSection, onCom
   const [bookmarks, setBookmarks] = useState<string[]>(() => {
     try {
       // Prefer dedicated key; migrate away from colliding with ayah bookmarks
-      const lessonSaved = localStorage.getItem("hc-lesson-bookmarks");
-      if (lessonSaved) return JSON.parse(lessonSaved);
-      const legacy = localStorage.getItem("hc-bookmarks");
+      const lessonSaved = appStorage.getItem("hc-lesson-bookmarks");
+      if (lessonSaved) return readValidated<string[]>("hc-lesson-bookmarks", []);
+      const legacy = appStorage.getItem("hc-bookmarks");
       if (legacy) {
         const parsed = JSON.parse(legacy);
         // Only migrate if it looks like string[] lesson IDs, not Bookmark objects
         if (Array.isArray(parsed) && (parsed.length === 0 || typeof parsed[0] === "string")) {
-          localStorage.setItem("hc-lesson-bookmarks", JSON.stringify(parsed));
+          appStorage.setItem("hc-lesson-bookmarks", JSON.stringify(parsed));
           return parsed as string[];
         }
       }
-    } catch {}
+    } catch { /* Ignore malformed legacy bookmark data. */ }
     return [];
   });
   const [notes, setNotes] = useState<Record<number, string>>(() => {
     try {
-      const saved = localStorage.getItem("hc-lesson-notes");
-      return saved ? JSON.parse(saved) : {};
+      return readValidated<Record<number, string>>("hc-lesson-notes", {});
     } catch {
       return {};
     }
@@ -1445,11 +1439,11 @@ const LessonView = ({ lesson, completed, expandedSection, onToggleSection, onCom
   });
 
   useEffect(() => {
-    localStorage.setItem("hc-lesson-bookmarks", JSON.stringify(bookmarks));
+    appStorage.setItem("hc-lesson-bookmarks", JSON.stringify(bookmarks));
   }, [bookmarks]);
 
   useEffect(() => {
-    localStorage.setItem("hc-lesson-notes", JSON.stringify(notes));
+    appStorage.setItem("hc-lesson-notes", JSON.stringify(notes));
   }, [notes]);
 
   const toggleBookmark = useCallback((id: string) => {

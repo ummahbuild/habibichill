@@ -1,3 +1,4 @@
+import { useApp } from "@/context/AppContext";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import ModalShell from "@/components/ModalShell";
@@ -31,6 +32,9 @@ interface SilenceTimerProps {
 }
 
 const SilenceTimer = ({ onClose }: SilenceTimerProps) => {
+  const { logActivity } = useApp();
+  const deadline = useRef(0);
+  const recorded = useRef(false);
   const [phase, setPhase] = useState<"select" | "running" | "done">("select");
   const [totalSeconds, setTotalSeconds] = useState(120);
   const [remaining, setRemaining] = useState(0);
@@ -42,6 +46,8 @@ const SilenceTimer = ({ onClose }: SilenceTimerProps) => {
   const progress = totalSeconds > 0 ? 1 - remaining / totalSeconds : 0;
 
   const startTimer = useCallback((secs: number) => {
+    deadline.current = Date.now() + secs * 1000;
+    recorded.current = false;
     setTotalSeconds(secs);
     setRemaining(secs);
     setPhase("running");
@@ -50,18 +56,22 @@ const SilenceTimer = ({ onClose }: SilenceTimerProps) => {
 
   useEffect(() => {
     if (phase !== "running") return;
-    intervalRef.current = setInterval(() => {
-      setRemaining((prev) => {
-        if (prev <= 1) {
-          clearInterval(intervalRef.current!);
-          setPhase("done");
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
+    const tick = () => {
+      const left = Math.max(0, Math.ceil((deadline.current - Date.now()) / 1000));
+      setRemaining(left);
+      if (left === 0) setPhase("done");
+    };
+    intervalRef.current = setInterval(tick, 250);
+    document.addEventListener("visibilitychange", tick);
+    return () => { if (intervalRef.current) clearInterval(intervalRef.current); document.removeEventListener("visibilitychange", tick); };
   }, [phase]);
+
+  useEffect(() => {
+    if (phase === "done" && remaining === 0 && !recorded.current) {
+      recorded.current = true;
+      logActivity("silence", "Completed silence timer", totalSeconds);
+    }
+  }, [phase, remaining, totalSeconds, logActivity]);
 
   useEffect(() => {
     if (phase !== "running") return;
@@ -244,7 +254,7 @@ const SilenceTimer = ({ onClose }: SilenceTimerProps) => {
             <motion.div key="done" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}>
               <motion.span className="mb-4 block text-6xl" animate={{ rotate: [0, 10, -10, 0] }} transition={{ duration: 0.5 }}>🌟</motion.span>
               <h2 className="mb-2 font-heading text-2xl font-bold text-foreground">Well Done!</h2>
-              <p className="mb-4 text-sm text-muted-foreground">You practiced the Sunnah of silence during anger.</p>
+              <p className="mb-4 text-sm text-muted-foreground">{remaining > 0 ? "You ended the timer early. Taking a pause still matters." : "You completed your silence timer."}</p>
               <div className="mb-6 rounded-2xl bg-gradient-calm border border-border p-4">
                 <p className="mb-1 font-arabic text-lg leading-relaxed text-foreground" dir="rtl">
                   مَنْ كَانَ يُؤْمِنُ بِاللَّهِ وَالْيَوْمِ الْآخِرِ فَلْيَقُلْ خَيْرًا أَوْ لِيَصْمُتْ
