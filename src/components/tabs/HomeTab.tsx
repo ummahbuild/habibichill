@@ -4,7 +4,6 @@ import { useApp, AngerEntry } from "@/context/AppContext";
 import { useTerminology } from "@/hooks/use-terminology";
 import { useIsMobile } from "@/hooks/use-mobile";
 import ReferenceTooltip from "@/components/ReferenceTooltip";
-import ArabicTooltip from "@/components/ArabicTooltip";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import WeeklyChallengeWidget from "@/components/WeeklyChallengeWidget";
@@ -132,7 +131,7 @@ const HomeTab = ({ onPlayQuran, onNavigateToRead, onOpenDhikr, onOpenWudu, onOpe
   const total = angerLog.length;
   const controlRate = total > 0 ? Math.round((controlled / total) * 100) : 0;
 
-  const todayMoods = moodLog.filter((e) => e.date.slice(0, 10) === localDateStr());
+  const todayMoods = moodLog.filter((e) => localDateStr(new Date(e.date)) === localDateStr());
   const latestTodayMood = todayMoods.length > 0 ? todayMoods[0] : null;
   const last7Moods = moodLog.slice(0, 7);
   const [moodNote, setMoodNote] = useState("");
@@ -185,7 +184,7 @@ const HomeTab = ({ onPlayQuran, onNavigateToRead, onOpenDhikr, onOpenWudu, onOpe
   // Stat popup data
   const statData: Record<string, { title: string; desc: string }> = {
     sabr: { title: "Patience Rewards", desc: `Earn +10 points each time you control your anger using the CHILL flow. The Prophet ﷺ said the strong person controls themselves in anger. You have ${sabrPoints} points.` },
-    control: { title: "Anger Control Rate", desc: `Percentage of anger episodes where you successfully controlled yourself (${controlled}/${total} logged). Higher is better — aim for 80%+.` },
+    control: { title: "Anger Control Rate", desc: total ? `Percentage of logged anger episodes where you controlled yourself (${controlled}/${total}).` : "Log an incident to see your control rate." },
     rank: { title: "Your Rank", desc: sabrPoints < 50 ? "🌱 Beginner (0–49 SP) → Keep using the CHILL flow to level up to Student!" : sabrPoints < 150 ? "📚 Student (50–149 SP) → You're building habits. Practitioner rank at 150 SP." : sabrPoints < 300 ? "⭐ Practitioner (150–299 SP) → Impressive self-control! Master rank at 300 SP." : "👑 Master (300+ SP) → You've achieved mastery over anger. Keep inspiring others!" },
   };
 
@@ -229,6 +228,7 @@ const HomeTab = ({ onPlayQuran, onNavigateToRead, onOpenDhikr, onOpenWudu, onOpe
           type="text"
           value={moodNote}
           onChange={(e) => setMoodNote(e.target.value)}
+          aria-label="Optional mood note"
           placeholder="Optional: what's on your mind?"
           className="mb-3 w-full rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
         />
@@ -297,38 +297,27 @@ const HomeTab = ({ onPlayQuran, onNavigateToRead, onOpenDhikr, onOpenWudu, onOpe
         </Dialog>
       </div>
 
-      {/* Stats Row — tooltip on desktop, tap popup on mobile */}
+      {/* Stats Row — accessible explanation buttons */}
       <div className="mb-5 grid grid-cols-3 gap-2">
         {[
-          { key: "sabr", value: sabrPoints, color: "text-primary", label: t.islamic ? <ArabicTooltip term="sabr">Sabr</ArabicTooltip> : "Patience", suffix: " Points" },
-          { key: "control", value: `${controlRate}%`, color: "text-success", label: "Control Rate", suffix: "" },
+          { key: "sabr", value: sabrPoints, color: "text-primary", label: t.islamic ? "Sabr" : "Patience", suffix: " Points" },
+          { key: "control", value: total ? `${controlRate}%` : "—", color: "text-success", label: "Control Rate", suffix: "" },
           { key: "rank", value: sabrPoints < 50 ? "🌱" : sabrPoints < 150 ? "📚" : sabrPoints < 300 ? "⭐" : "👑", color: "text-foreground", label: sabrPoints < 50 ? "Beginner" : sabrPoints < 150 ? "Student" : sabrPoints < 300 ? "Practitioner" : "Master", suffix: "" },
-        ].map((stat) => {
-          const card = (
-            <motion.div
-              key={stat.key}
-              onClick={() => isMobile && setStatPopup(stat.key)}
-              className="rounded-xl border border-border bg-card p-3 text-center cursor-help active:scale-95 transition-transform"
-              whileTap={{ scale: 0.95 }}
-            >
-              <p className={`font-heading text-2xl font-bold ${stat.color}`}>{stat.value}</p>
-              <p className="text-[10px] text-muted-foreground">{stat.label}{stat.suffix}</p>
-            </motion.div>
-          );
-          // Desktop: hover tooltip. Mobile: tap opens dialog
-          if (isMobile) return <div key={stat.key}>{card}</div>;
-          return (
-            <Tooltip key={stat.key}>
-              <TooltipTrigger asChild>{card}</TooltipTrigger>
-              <TooltipContent side="bottom" className="max-w-[200px] text-center">
-                <p className="text-xs font-medium">{statData[stat.key].title}</p>
-                <p className="text-[10px] text-muted-foreground">{statData[stat.key].desc}</p>
-              </TooltipContent>
-            </Tooltip>
-          );
-        })}
+        ].map((stat) => (
+          <motion.button
+            type="button"
+            key={stat.key}
+            onClick={() => setStatPopup(stat.key)}
+            aria-label={`${statData[stat.key].title}: ${stat.value}. View explanation`}
+            className="rounded-xl border border-border bg-card p-3 text-center hover:border-primary/40"
+            whileTap={{ scale: 0.95 }}
+          >
+            <p className={`font-heading text-2xl font-bold ${stat.color}`}>{stat.value}</p>
+            <p className="text-[10px] text-muted-foreground">{stat.label}{stat.suffix}</p>
+          </motion.button>
+        ))}
       </div>
-      {/* Mobile stat popup */}
+      {/* Metric explanation */}
       <Dialog open={!!statPopup} onOpenChange={(open) => !open && setStatPopup(null)}>
         <DialogContent className="max-w-xs">
           <DialogHeader>

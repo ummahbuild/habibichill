@@ -1,6 +1,5 @@
-import React, { useState, useMemo, lazy, Suspense } from "react";
+import { useState, useRef, lazy, Suspense } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
 import { useApp } from "@/context/AppContext";
 import HomeTab from "@/components/tabs/HomeTab";
 import PwaInstallPrompt from "@/components/PwaInstallPrompt";
@@ -53,25 +52,21 @@ const Dashboard = () => {
   const [showPrayer, setShowPrayer] = useState(false);
   const [initialReadSurah, setInitialReadSurah] = useState<number | null>(null);
 
-  const modalOpen =
-    showEmergency || showDhikr || showWudu || showJournal || showSituations ||
-    showSilenceTimer || showBreathing || showPrayer;
-
-  const shortcuts = useMemo(() => [
-    {
-      key: "f",
-      handler: () => {
-        if (modalOpen) return;
-        setShowEmergency(true);
-      },
-    },
-    { key: "1", handler: () => { if (!modalOpen) setActiveTab("home"); } },
-    { key: "2", handler: () => { if (!modalOpen) setActiveTab("quran"); } },
-    { key: "3", handler: () => { if (!modalOpen) setActiveTab("learn"); } },
-    { key: "4", handler: () => { if (!modalOpen) setActiveTab("me"); } },
-  ], [modalOpen]);
-
-  useKeyboardShortcuts(shortcuts);
+  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const handleTabKey = (event: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
+    let next: number;
+    switch (event.key) {
+      case "ArrowRight": next = (index + 1) % tabs.length; break;
+      case "ArrowLeft": next = (index - 1 + tabs.length) % tabs.length; break;
+      case "Home": next = 0; break;
+      case "End": next = tabs.length - 1; break;
+      default: return;
+    }
+    if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    event.preventDefault();
+    setActiveTab(tabs[next].id);
+    tabRefs.current[tabs[next].id]?.focus();
+  };
 
   // Activity-logging wrappers
   const handleOpenDhikr = () => { setShowDhikr(true); logActivity("dhikr", "Opened Dhikr Counter"); };
@@ -89,12 +84,15 @@ const Dashboard = () => {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-background pb-32" role="application" aria-label="HabibiChill App">
+    <div className="flex min-h-screen flex-col bg-background pb-32">
       <a href="#main-content" className="skip-to-content">Skip to content</a>
-      <main id="main-content" className="flex-1" role="main">
-        <AnimatePresence mode="wait">
+      <main id="main-content" className="flex-1" tabIndex={-1}>
+        {tabs.filter(tab => tab.id !== activeTab).map(tab => <div key={tab.id} id={`tabpanel-${tab.id}`} role="tabpanel" aria-labelledby={`tab-${tab.id}`} hidden />)}
           <motion.div
             key={activeTab}
+            id={`tabpanel-${activeTab}`}
+            role="tabpanel"
+            aria-labelledby={`tab-${activeTab}`}
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
@@ -138,7 +136,6 @@ const Dashboard = () => {
               </Suspense>
             )}
           </motion.div>
-        </AnimatePresence>
       </main>
 
       {/* Quran Player */}
@@ -154,47 +151,40 @@ const Dashboard = () => {
         )}
       </AnimatePresence>
 
-      {/* Bottom Tab Bar */}
-      <nav
-        className="fixed bottom-0 left-0 right-0 z-40 border-t border-border bg-card/95 backdrop-blur-md safe-area-bottom"
-        role="tablist"
-        aria-label="Main navigation"
-      >
-        <div className="mx-auto flex max-w-lg items-center justify-around py-1.5">
-          {tabs.map((tab, i) => (
-            <React.Fragment key={tab.id}>
-              {i === 2 && (
-                <div className="relative -mt-7 flex flex-col items-center">
-                  <motion.button
-                    onClick={() => setShowEmergency(true)}
-                    className="flex h-14 w-14 items-center justify-center rounded-full bg-destructive text-2xl shadow-lg ring-4 ring-background transition-shadow hover:shadow-xl"
-                    whileTap={{ scale: 0.9 }}
-                    aria-label="I'm Angry — Start emergency calming protocol"
-                  >
-                    <span className="animate-pulse-gentle">🔥</span>
-                  </motion.button>
-                  <span className="mt-0.5 text-[9px] font-bold uppercase tracking-widest text-destructive">Chill</span>
-                </div>
-              )}
-              <button
+      {/* The emergency action is deliberately outside the tablist. */}
+      <nav className="fixed bottom-0 left-0 right-0 z-40 border-t border-border bg-card/95 backdrop-blur-md safe-area-bottom" aria-label="Main navigation">
+        <div className="relative mx-auto max-w-lg py-1.5">
+          <div role="tablist" aria-label="App sections" className="grid grid-cols-5 items-center">
+            {tabs.map((tab, i) => (
+              <button key={tab.id}
+                ref={node => { tabRefs.current[tab.id] = node; }}
+                id={`tab-${tab.id}`}
                 onClick={() => setActiveTab(tab.id)}
+                onKeyDown={event => handleTabKey(event, i)}
                 role="tab"
+                tabIndex={activeTab === tab.id ? 0 : -1}
                 aria-selected={activeTab === tab.id}
                 aria-controls={`tabpanel-${tab.id}`}
-                className={`flex flex-col items-center gap-0.5 rounded-lg px-3 py-1.5 text-[10px] font-medium transition-colors ${
-                  activeTab === tab.id ? "text-primary" : "text-muted-foreground"
-                }`}
-                aria-label={tab.label}
+                className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1.5 text-xs font-medium transition-colors ${i === 2 ? "col-start-4" : ""} ${activeTab === tab.id ? "text-primary" : "text-muted-foreground"}`}
               >
-                <span className={`text-lg transition-transform ${activeTab === tab.id ? "scale-110" : ""}`} aria-hidden="true">{tab.icon}</span>
+                <span className="text-lg" aria-hidden="true">{tab.icon}</span>
                 {tab.label}
               </button>
-            </React.Fragment>
-          ))}
+            ))}
+          </div>
+          <div className="absolute bottom-1.5 left-1/2 flex -translate-x-1/2 flex-col items-center">
+            <motion.button
+              onClick={() => setShowEmergency(true)}
+              className="flex h-14 w-14 items-center justify-center rounded-full bg-destructive text-2xl shadow-lg ring-4 ring-background"
+              whileTap={{ scale: 0.9 }}
+              aria-label="I'm Angry — Start emergency calming protocol"
+            >🔥</motion.button>
+            <span className="mt-0.5 text-[10px] font-bold uppercase tracking-widest text-destructive">Chill</span>
+          </div>
         </div>
       </nav>
 
-      <PwaInstallPrompt />
+      <PwaInstallPrompt suppressed={showEmergency || showDhikr || showWudu || showJournal || showSituations || showSilenceTimer || showBreathing || showPrayer} />
 
       <AnimatePresence>
         {showEmergency && (

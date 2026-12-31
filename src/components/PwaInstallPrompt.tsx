@@ -1,30 +1,21 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { usePwaInstall } from "@/hooks/use-pwa-install";
 
-const PwaInstallPrompt = () => {
+const PwaInstallPrompt = ({ suppressed = false }: { suppressed?: boolean }) => {
   const { canPrompt, showBanner, deviceType, install, dismiss, isInstalled, isStandalone } = usePwaInstall();
-  const [autoDismissed, setAutoDismissed] = useState(false);
-
-  // Auto-dismiss after 8 seconds
-  useEffect(() => {
-    if (!showBanner || isInstalled || isStandalone) return;
-    const timer = setTimeout(() => setAutoDismissed(true), 8000);
-    return () => clearTimeout(timer);
-  }, [showBanner, isInstalled, isStandalone]);
-
-  const visible = showBanner && !isInstalled && !isStandalone && !autoDismissed;
+  const visible = showBanner && !isInstalled && !isStandalone && !suppressed;
 
   return (
     <AnimatePresence>
       {visible && (
         <motion.div
-          className="fixed right-3 top-3 z-50 max-w-xs rounded-2xl border border-primary/20 bg-card p-3 shadow-lg shadow-primary/10"
+          className="fixed right-3 top-3 z-30 max-w-xs rounded-2xl border border-primary/20 bg-card p-3 shadow-lg shadow-primary/10"
           initial={{ opacity: 0, x: 40 }}
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: 40 }}
         >
-          <button onClick={dismiss} className="absolute right-2 top-2 text-muted-foreground hover:text-foreground text-xs">✕</button>
+          <button onClick={dismiss} aria-label="Dismiss install prompt" className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center text-muted-foreground hover:text-foreground text-xs">✕</button>
           <div className="flex items-start gap-2.5 pr-4">
             <span className="text-2xl">📲</span>
             <div className="flex-1 min-w-0">

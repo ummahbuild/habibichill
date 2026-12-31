@@ -8,7 +8,12 @@ import { ARTICLE_FEED_PATH, blogHeading, blogSeo, angerResources } from "@/lib/p
 import SiteFooter from "@/components/SiteFooter";
 
 const allCategories = Array.from(new Set(blogPosts.map((p) => p.category)));
-const allTags = Array.from(new Set(blogPosts.flatMap((p) => p.tags)));
+const tagCounts = new Map<string, number>();
+for (const post of blogPosts) {
+  for (const tag of new Set(post.tags)) tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1);
+}
+const allTags = [...tagCounts.keys()].sort((a, b) => a.localeCompare(b));
+const popularTags = [...allTags].sort((a, b) => (tagCounts.get(b) ?? 0) - (tagCounts.get(a) ?? 0)).slice(0, 6);
 
 const BlogList = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -21,7 +26,7 @@ const BlogList = () => {
       if (activeCategory && post.category !== activeCategory) return false;
       if (activeTag && !post.tags.includes(activeTag)) return false;
       if (searchQuery) {
-        const q = searchQuery.toLowerCase();
+        const q = searchQuery.trim().toLowerCase();
         return post.title.toLowerCase().includes(q) || post.excerpt.toLowerCase().includes(q) || post.tags.some(t => t.toLowerCase().includes(q));
       }
       return true;
@@ -63,17 +68,17 @@ const BlogList = () => {
       </nav>
 
       {/* Hero */}
-      <header className="bg-gradient-calm py-16 text-center">
+      <header className="bg-gradient-calm py-8 text-center sm:py-12">
         <div className="container mx-auto px-4">
           <motion.h1
-            className="mb-4 font-heading text-4xl font-extrabold text-foreground md:text-5xl"
+            className="mb-3 font-heading text-3xl font-extrabold text-foreground sm:text-4xl md:text-5xl"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
           >
             {blogHeading}
           </motion.h1>
           <motion.p
-            className="mx-auto max-w-2xl text-lg text-muted-foreground"
+            className="mx-auto max-w-2xl text-base text-muted-foreground sm:text-lg"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.2 }}
@@ -90,58 +95,55 @@ const BlogList = () => {
         </nav>
       )}
 
-      {/* Search & Filters */}
-      <div className="container mx-auto px-4 py-6 space-y-4">
-        {/* Search */}
-        <div className="relative max-w-md">
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => updateParam("q", e.target.value)}
-            placeholder="Search articles..."
-            className="w-full rounded-xl border border-border bg-card px-4 py-2.5 pl-10 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30"
-          />
-          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">🔍</span>
+      {/* Search and compact filters — full taxonomy stays available without 168 tab stops. */}
+      <section aria-label="Article filters" className="container mx-auto space-y-3 px-4 py-5">
+        <div className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
+          <label className="min-w-0 text-sm font-medium text-foreground">
+            Search articles
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => updateParam("q", e.target.value)}
+              placeholder="Search by topic or title"
+              className="mt-1 min-h-11 w-full rounded-xl border border-border bg-card px-3 text-sm focus-visible:ring-2 focus-visible:ring-primary"
+            />
+          </label>
+          <div className="grid grid-cols-2 gap-3 sm:contents">
+            <label className="min-w-0 text-sm font-medium text-foreground">
+              Category
+              <select value={activeCategory} onChange={(e) => updateParam("category", e.target.value)}
+                className="mt-1 min-h-11 w-full rounded-xl border border-border bg-card px-2 text-sm">
+                <option value="">All categories</option>
+                {activeCategory && !allCategories.includes(activeCategory) && <option value={activeCategory}>{activeCategory}</option>}
+                {allCategories.map((cat) => <option key={cat} value={cat}>{cat}</option>)}
+              </select>
+            </label>
+            <label className="min-w-0 text-sm font-medium text-foreground">
+              Topic
+              <select value={activeTag} onChange={(e) => updateParam("tag", e.target.value)}
+                className="mt-1 min-h-11 w-full rounded-xl border border-border bg-card px-2 text-sm">
+                <option value="">All topics</option>
+                {activeTag && !allTags.includes(activeTag) && <option value={activeTag}>{activeTag}</option>}
+                {allTags.map((tag) => <option key={tag} value={tag}>{tag}</option>)}
+              </select>
+            </label>
+          </div>
         </div>
-
-        {/* Categories */}
-        <div className="flex flex-wrap gap-2">
-          <button
-            onClick={() => updateParam("category", "")}
-            className={`rounded-full px-4 py-1.5 text-xs font-medium transition-colors ${!activeCategory ? "bg-primary text-primary-foreground" : "border border-border bg-card text-muted-foreground hover:text-foreground"}`}
-          >
-            All
-          </button>
-          {allCategories.map((cat) => (
-            <button
-              key={cat}
-              onClick={() => updateParam("category", activeCategory === cat ? "" : cat)}
-              className={`rounded-full px-4 py-1.5 text-xs font-medium transition-colors ${activeCategory === cat ? "bg-primary text-primary-foreground" : "border border-border bg-card text-muted-foreground hover:text-foreground"}`}
-            >
-              {cat}
-            </button>
-          ))}
-        </div>
-
-        {/* Tags */}
-        <div className="flex flex-wrap gap-1.5">
-          {allTags.map((tag) => (
-            <button
-              key={tag}
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-medium text-muted-foreground">Popular topics</span>
+          {popularTags.map((tag) => (
+            <button key={tag} type="button" aria-pressed={activeTag === tag}
               onClick={() => updateParam("tag", activeTag === tag ? "" : tag)}
-              className={`rounded-full px-3 py-1 text-[10px] font-medium transition-colors ${activeTag === tag ? "bg-secondary text-secondary-foreground" : "border border-border bg-card text-muted-foreground hover:text-foreground"}`}
-            >
-              #{tag}
+              className={`min-h-10 rounded-full px-3 text-xs font-medium transition-colors ${activeTag === tag ? "bg-primary text-primary-foreground" : "border border-border bg-card text-foreground hover:bg-muted"}`}>
+              {tag}
             </button>
           ))}
         </div>
-
-        {hasFilters && (
-          <button onClick={clearFilters} className="text-xs text-primary underline hover:text-primary/80">
-            Clear all filters
-          </button>
-        )}
-      </div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm text-muted-foreground" role="status">{filteredPosts.length} {filteredPosts.length === 1 ? "article" : "articles"}</p>
+          {hasFilters && <button type="button" onClick={clearFilters} className="min-h-10 text-sm text-primary underline">Clear all filters</button>}
+        </div>
+      </section>
 
       {/* Posts Grid */}
       <main className="container mx-auto px-4 pb-16">
@@ -153,14 +155,8 @@ const BlogList = () => {
           </div>
         ) : (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {filteredPosts.map((post, i) => (
-              <motion.article
-                key={post.slug}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.05 }}
-              >
+            {filteredPosts.map((post) => (
+              <article key={post.slug}>
                 <Link
                   to={`/blogs/${post.slug}`}
                   className="group flex h-full flex-col rounded-2xl border border-border bg-card p-6 transition-all hover:shadow-calm hover:border-primary/30"
@@ -170,7 +166,7 @@ const BlogList = () => {
                     <span className="rounded-full bg-primary/10 px-3 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-primary">
                       {post.category}
                     </span>
-                    {Date.now() - new Date(post.date).getTime() < 14 * 86400000 && (
+                    {Date.now() >= new Date(post.date).getTime() && Date.now() - new Date(post.date).getTime() < 14 * 86400000 && (
                       <span className="rounded-full bg-accent px-2 py-0.5 text-[10px] font-semibold text-accent-foreground">
                         New
                       </span>
@@ -190,11 +186,11 @@ const BlogList = () => {
                     ))}
                   </div>
                   <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-                    <span>{new Date(post.date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</span>
+                    <span>{new Date(post.date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}</span>
                     <span>{post.readTime} read</span>
                   </div>
                 </Link>
-              </motion.article>
+              </article>
             ))}
           </div>
         )}
