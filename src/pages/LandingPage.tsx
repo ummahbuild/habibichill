@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import logo from "@/assets/habibichill-logo.png";
@@ -217,58 +217,16 @@ const RotatingQuote = () => {
 };
 
 const BlogCarousel = () => {
-  const scrollRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-    let paused = false;
-    let animId: number;
-    let lastTime = 0;
-
-    const pause = () => { paused = true; };
-    const resume = () => { paused = false; };
-
-    el.addEventListener("mouseenter", pause);
-    el.addEventListener("mouseleave", resume);
-    el.addEventListener("touchstart", pause, { passive: true });
-    el.addEventListener("touchend", resume, { passive: true });
-    el.addEventListener("pointerdown", pause);
-
-    const tick = (time: number) => {
-      if (!paused && time - lastTime >= 33) { // ~30fps cap
-        const maxScroll = el.scrollWidth - el.clientWidth;
-        if (el.scrollLeft >= maxScroll) {
-          el.scrollLeft = 0;
-        } else {
-          el.scrollLeft += 1;
-        }
-        lastTime = time;
-      }
-      animId = requestAnimationFrame(tick);
-    };
-    animId = requestAnimationFrame(tick);
-    return () => {
-      cancelAnimationFrame(animId);
-      el.removeEventListener("mouseenter", pause);
-      el.removeEventListener("mouseleave", resume);
-      el.removeEventListener("touchstart", pause);
-      el.removeEventListener("touchend", resume);
-      el.removeEventListener("pointerdown", pause);
-    };
-  }, []);
-
   return (
     <div
-      ref={scrollRef}
-      className="flex gap-3 overflow-x-auto pb-4 scrollbar-hide sm:gap-4"
-      style={{ scrollBehavior: "auto", WebkitOverflowScrolling: "touch" }}
+      className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-4 sm:gap-4"
+      tabIndex={0} aria-label="Browse articles"
     >
       {blogPosts.map((post) => (
         <Link
           key={post.slug}
           to={`/blogs/${post.slug}`}
-          className="group w-[min(18rem,85vw)] flex-shrink-0 rounded-2xl border border-border bg-card p-5 transition-all hover:shadow-calm hover:border-primary/30"
+          className="group w-[min(18rem,85vw)] snap-start flex-shrink-0 rounded-2xl border border-border bg-card p-5 transition-all hover:shadow-calm hover:border-primary/30"
         >
           <div className="mb-2 flex items-center gap-2">
             <span className="text-2xl">{post.emoji}</span>

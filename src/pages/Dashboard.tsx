@@ -69,14 +69,14 @@ const Dashboard = () => {
   };
 
   // Activity-logging wrappers
-  const handleOpenDhikr = () => { setShowDhikr(true); logActivity("dhikr", "Opened Dhikr Counter"); };
-  const handleOpenWudu = () => { setShowWudu(true); logActivity("wudu", "Opened Wudu Guide"); };
-  const handleOpenSilence = () => { setShowSilenceTimer(true); logActivity("silence", "Started Silence Timer"); };
-  const handleOpenBreathing = () => { setShowBreathing(true); logActivity("breathing", "Started Breathing Exercise"); };
+  const handleOpenDhikr = () => { setShowDhikr(true); };
+  const handleOpenWudu = () => { setShowWudu(true); };
+  const handleOpenSilence = () => { setShowSilenceTimer(true); };
+  const handleOpenBreathing = () => { setShowBreathing(true); };
   const handleOpenJournal = () => { setShowJournal(true); };
   const handleOpenSituations = () => { setShowSituations(true); };
   const handleOpenPrayer = () => { setShowPrayer(true); };
-  const handlePlayQuran = (surahId: string) => { setPlayingSurah(surahId); logActivity("quran_listen", `Surah ${surahId}`); };
+  const handlePlayQuran = (surahId: string) => { setPlayingSurah(surahId); };
   const handleNavigateToRead = (surahId: number) => {
     setInitialReadSurah(surahId);
     setActiveTab("quran");
@@ -84,7 +84,7 @@ const Dashboard = () => {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-background pb-32">
+    <div className={`flex min-h-[100dvh] flex-col bg-background ${playingSurah ? "pb-[calc(17rem+env(safe-area-inset-bottom))]" : "pb-[calc(6rem+env(safe-area-inset-bottom))]"}`}>
       <a href="#main-content" className="skip-to-content">Skip to content</a>
       <main id="main-content" className="flex-1" tabIndex={-1}>
         {tabs.filter(tab => tab.id !== activeTab).map(tab => <div key={tab.id} id={`tabpanel-${tab.id}`} role="tabpanel" aria-labelledby={`tab-${tab.id}`} hidden />)}
@@ -152,7 +152,7 @@ const Dashboard = () => {
       </AnimatePresence>
 
       {/* The emergency action is deliberately outside the tablist. */}
-      <nav className="fixed bottom-0 left-0 right-0 z-40 border-t border-border bg-card/95 backdrop-blur-md safe-area-bottom" aria-label="Main navigation">
+      <nav className="fixed bottom-0 left-0 right-0 z-40 border-t border-border bg-card/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)]" aria-label="Main navigation">
         <div className="relative mx-auto max-w-lg py-1.5">
           <div role="tablist" aria-label="App sections" className="grid grid-cols-5 items-center">
             {tabs.map((tab, i) => (

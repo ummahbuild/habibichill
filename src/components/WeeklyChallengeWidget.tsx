@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useApp } from "@/context/AppContext";
 import ShareButtons from "@/components/ShareButtons";
 import { localDateStr, readLocalJson } from "@/lib/utils";
-import { getChallengeWeek, migrateChallengeClaims, bestDistinctToolDay, distinctCompletedPrayers } from "@/lib/challenge-calendar";
+import { isVerifiedToolActivity, getChallengeWeek, migrateChallengeClaims, bestDistinctToolDay, distinctCompletedPrayers } from "@/lib/challenge-calendar";
 
 export interface Challenge {
   id: string;
@@ -150,7 +150,7 @@ export function useWeeklyChallenges() {
   // Calculate progress for each challenge
   const challengeProgress = useMemo(() => {
     const weekActivities = activityLog.filter(
-      (a) => new Date(a.date) >= weekStart && new Date(a.date) < weekEnd
+      (a) => isVerifiedToolActivity(a) && new Date(a.date) >= weekStart && new Date(a.date) < weekEnd
     );
     const weekPrayers = prayerLog.filter(
       (p) => new Date(p.date) >= weekStart && new Date(p.date) < weekEnd
