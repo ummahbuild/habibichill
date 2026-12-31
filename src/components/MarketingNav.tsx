@@ -31,7 +31,7 @@ const MarketingNav = ({ backTo }: MarketingNavProps) => (
         >
           Pitch
         </Link>
-        <Link to="/" className="rounded-xl bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground sm:px-4 sm:py-2 sm:text-sm">
+        <Link to="/?open=app" className="rounded-xl bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground sm:px-4 sm:py-2 sm:text-sm">
           Launch App
         </Link>
       </div>

@@ -1,7 +1,6 @@
-import { useState, useRef, useEffect, useCallback, useMemo } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate } from "react-router-dom";
-import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
 
 const surahList = [
   { id: "1", name: "Al-Fatiha", desc: "The Opening", verses: 7 },
@@ -48,22 +47,11 @@ const QuranPlayer = ({ currentSurahId, onChangeSurah, onClose }: QuranPlayerProp
     localStorage.getItem("hc-reciter") || "ar.alafasy"
   );
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const togglePlayRef = useRef(() => {});
   const playNextRef = useRef(() => {});
-  const playPrevRef = useRef(() => {});
 
   const currentSurah = surahList.find((s) => s.id === currentSurahId) || surahList[0];
   const currentIndex = surahList.findIndex((s) => s.id === currentSurahId);
   const currentReciter = reciters.find((r) => r.id === reciter) || reciters[0];
-
-  const shortcuts = useMemo(() => [
-    { key: " ", handler: () => togglePlayRef.current() },
-    { key: "Escape", handler: () => onClose() },
-    { key: "ArrowRight", handler: () => playNextRef.current() },
-    { key: "ArrowLeft", handler: () => playPrevRef.current() },
-  ], [onClose]);
-
-  useKeyboardShortcuts(shortcuts);
 
   // Initialize audio element once
   useEffect(() => {
@@ -147,16 +135,32 @@ const QuranPlayer = ({ currentSurahId, onChangeSurah, onClose }: QuranPlayerProp
     onChangeSurah(surahList[prevIndex].id);
   }, [currentIndex, onChangeSurah]);
 
-  useEffect(() => { togglePlayRef.current = togglePlay; }, [togglePlay]);
   useEffect(() => { playNextRef.current = playNext; }, [playNext]);
-  useEffect(() => { playPrevRef.current = playPrev; }, [playPrev]);
 
+  // Keyboard actions are scoped to focus inside the player, not the entire app.
+  const handlePlayerKey = (event: React.KeyboardEvent) => {
+    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || event.nativeEvent.isComposing) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      if (showPicker || showReciterPicker) {
+        setShowPicker(false);
+        setShowReciterPicker(false);
+      } else onClose();
+    } else if (event.target === event.currentTarget && [" ", "ArrowLeft", "ArrowRight"].includes(event.key)) {
+      event.preventDefault();
+      if (event.key === " " && !loading && !audioError) togglePlay();
+      else if (event.key === "ArrowLeft") playPrev();
+      else if (event.key === "ArrowRight") playNext();
+    }
+  };
 
-  const handleSeek = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!audioRef.current || !audioRef.current.duration) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const ratio = (e.clientX - rect.left) / rect.width;
-    audioRef.current.currentTime = ratio * audioRef.current.duration;
+  const canSeek = Number.isFinite(duration) && duration > 0 && !loading && !audioError;
+  const handleSeek = (seconds: number) => {
+    if (!audioRef.current || !canSeek || !Number.isFinite(seconds)) return;
+    const next = Math.max(0, Math.min(duration, seconds));
+    audioRef.current.currentTime = next;
+    setProgress(next / duration);
   };
 
   const handleReciterChange = (reciterId: string) => {
@@ -174,19 +178,25 @@ const QuranPlayer = ({ currentSurahId, onChangeSurah, onClose }: QuranPlayerProp
   return (
     <>
       <motion.div
+        role="region"
+        aria-label="Quran audio player"
+        tabIndex={0}
+        onKeyDown={handlePlayerKey}
         initial={{ y: 80, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         exit={{ y: 80, opacity: 0 }}
         className="fixed bottom-[4.5rem] left-0 right-0 z-30 border-t border-border bg-card/95 backdrop-blur-md px-4 py-2 safe-area-bottom"
       >
-        {/* Progress bar */}
-        <div
-          className="mx-auto max-w-lg mb-2 h-1.5 cursor-pointer rounded-full bg-muted"
-          onClick={handleSeek}
-        >
-          <div
-            className="h-full rounded-full bg-primary transition-all duration-200"
-            style={{ width: `${progress * 100}%` }}
+        {/* Native range provides keyboard, touch and screen reader seeking. */}
+        <div className="mx-auto max-w-lg">
+          <input
+            type="range" min={0} max={canSeek ? duration : 1} step={1}
+            value={canSeek ? Math.min(duration, Math.max(0, progress * duration)) : 0}
+            disabled={!canSeek}
+            aria-label="Seek Quran audio"
+            aria-valuetext={canSeek ? `${formatTime(progress * duration)} of ${formatTime(duration)}` : "Audio not ready"}
+            onChange={event => handleSeek(Number(event.target.value))}
+            className="block h-8 w-full accent-primary disabled:opacity-50"
           />
         </div>
 

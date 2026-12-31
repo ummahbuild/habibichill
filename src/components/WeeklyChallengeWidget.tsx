@@ -1,8 +1,9 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useApp } from "@/context/AppContext";
 import ShareButtons from "@/components/ShareButtons";
-import { localDateStr } from "@/lib/utils";
+import { localDateStr, readLocalJson } from "@/lib/utils";
+import { getChallengeWeek, migrateChallengeClaims, bestDistinctToolDay, distinctCompletedPrayers } from "@/lib/challenge-calendar";
 
 export interface Challenge {
   id: string;
@@ -119,41 +120,27 @@ const CHALLENGES: Challenge[] = [
   },
 ];
 
-function getWeekNumber(): number {
-  const now = new Date();
-  const start = new Date(now.getFullYear(), 0, 1);
-  const diff = now.getTime() - start.getTime();
-  return Math.floor(diff / (7 * 24 * 60 * 60 * 1000));
-}
-
-function getWeekStart(): Date {
-  const now = new Date();
-  const day = now.getDay();
-  const diff = now.getDate() - day + (day === 0 ? -6 : 1); // Monday
-  const start = new Date(now.getFullYear(), now.getMonth(), diff);
-  start.setHours(0, 0, 0, 0);
-  return start;
-}
-
-function getWeekEnd(): Date {
-  const start = getWeekStart();
-  const end = new Date(start);
-  end.setDate(end.getDate() + 6);
-  end.setHours(23, 59, 59, 999);
-  return end;
-}
-
 export function useWeeklyChallenges() {
   const { activityLog, prayerLog, moodLog, angerLog, addSabrPoints } = useApp();
 
-  const weekNum = getWeekNumber();
-  const weekStart = getWeekStart();
-  const weekEnd = getWeekEnd();
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const refresh = () => setNow(new Date());
+    const timer = window.setInterval(refresh, 60_000);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, []);
+  const { key: weekKey, start: weekStart, next: weekEnd, index: weekNum } = useMemo(() => getChallengeWeek(now), [now]);
 
   // Pick 2 challenges per week deterministically
   const activeChallenges = useMemo(() => {
-    const idx1 = weekNum % CHALLENGES.length;
-    const idx2 = (weekNum * 3 + 7) % CHALLENGES.length;
+    const idx1 = ((weekNum % CHALLENGES.length) + CHALLENGES.length) % CHALLENGES.length;
+    const idx2 = (((weekNum * 3 + 7) % CHALLENGES.length) + CHALLENGES.length) % CHALLENGES.length;
     const picks = [CHALLENGES[idx1]];
     if (idx2 !== idx1) picks.push(CHALLENGES[idx2]);
     else picks.push(CHALLENGES[(idx1 + 1) % CHALLENGES.length]);
@@ -163,16 +150,16 @@ export function useWeeklyChallenges() {
   // Calculate progress for each challenge
   const challengeProgress = useMemo(() => {
     const weekActivities = activityLog.filter(
-      (a) => new Date(a.date) >= weekStart && new Date(a.date) <= weekEnd
+      (a) => new Date(a.date) >= weekStart && new Date(a.date) < weekEnd
     );
     const weekPrayers = prayerLog.filter(
-      (p) => new Date(p.date) >= weekStart && new Date(p.date) <= weekEnd
+      (p) => new Date(p.date) >= weekStart && new Date(p.date) < weekEnd
     );
     const weekMoods = moodLog.filter(
-      (m) => new Date(m.date) >= weekStart && new Date(m.date) <= weekEnd
+      (m) => new Date(m.date) >= weekStart && new Date(m.date) < weekEnd
     );
     const weekAnger = angerLog.filter(
-      (a) => new Date(a.date) >= weekStart && new Date(a.date) <= weekEnd
+      (a) => new Date(a.date) >= weekStart && new Date(a.date) < weekEnd
     );
 
     return activeChallenges.map((ch) => {
@@ -181,31 +168,21 @@ export function useWeeklyChallenges() {
       switch (ch.category) {
         case "dhikr": {
           const uniqueDays = new Set(
-            weekActivities.filter((a) => a.type === "dhikr").map((a) => a.date.slice(0, 10))
+            weekActivities.filter((a) => a.type === "dhikr").map((a) => localDateStr(new Date(a.date)))
           );
           current = uniqueDays.size;
           break;
         }
         case "prayer": {
-          if (ch.id === "prayer-5") {
-            // Best single day
-            const byDay: Record<string, Set<string>> = {};
-            weekPrayers.forEach((p) => {
-              const day = p.date.slice(0, 10);
-              if (!byDay[day]) byDay[day] = new Set();
-              byDay[day].add(p.prayer);
-            });
-            current = Math.max(0, ...Object.values(byDay).map((s) => s.size));
-          } else {
-            current = weekPrayers.length;
-          }
+          const prayers = distinctCompletedPrayers(weekPrayers);
+          current = ch.id === "prayer-5" ? prayers.bestDay : prayers.total;
           break;
         }
         case "breathing":
           current = weekActivities.filter((a) => a.type === "breathing").length;
           break;
         case "mood": {
-          const uniqueDays = new Set(weekMoods.map((m) => m.date.slice(0, 10)));
+          const uniqueDays = new Set(weekMoods.map((m) => localDateStr(new Date(m.date))));
           current = uniqueDays.size;
           break;
         }
@@ -224,14 +201,7 @@ export function useWeeklyChallenges() {
           current = weekAnger.length;
           break;
         case "general": {
-          // Unique tool types used today
-          const todayStr = localDateStr();
-          const todayTypes = new Set(
-            weekActivities
-              .filter((a) => a.date.slice(0, 10) === todayStr)
-              .map((a) => a.type)
-          );
-          current = todayTypes.size;
+          current = bestDistinctToolDay(weekActivities);
           break;
         }
       }
@@ -244,29 +214,43 @@ export function useWeeklyChallenges() {
     });
   }, [activeChallenges, activityLog, prayerLog, moodLog, angerLog, weekStart, weekEnd]);
 
-  // Track claimed rewards — must update React state so canClaim flips false
-  const [claimedWeeks, setClaimedWeeks] = useState<string[]>(() => {
+  const claimKey = "hc-challenge-claimed";
+  const [claimedWeeks, setClaimedWeeks] = useState(() => migrateChallengeClaims(readLocalJson<unknown>(claimKey, [])));
+  useEffect(() => {
     try {
-      const saved = localStorage.getItem("hc-challenge-claimed");
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
-
-  const canClaim = challengeProgress.every((cp) => cp.completed) && !claimedWeeks.includes(String(weekNum));
+      const migrated = migrateChallengeClaims(readLocalJson<unknown>(claimKey, []));
+      localStorage.setItem(claimKey, JSON.stringify(migrated));
+      setClaimedWeeks(migrated);
+    } catch { /* A failed write must not award points. */ }
+  }, []);
+  const [claimError, setClaimError] = useState(false);
+  const canClaim = challengeProgress.every((cp) => cp.completed) && !claimedWeeks.includes(weekKey);
 
   const claimReward = () => {
-    if (!canClaim) return;
-    addSabrPoints(25);
-    const next = [...claimedWeeks, String(weekNum)];
-    setClaimedWeeks(next);
-    localStorage.setItem("hc-challenge-claimed", JSON.stringify(next));
+    if (!canClaim || getChallengeWeek().key !== weekKey) return false;
+    try {
+      const latest = migrateChallengeClaims(readLocalJson<unknown>(claimKey, []));
+      if (latest.includes(weekKey)) {
+        setClaimedWeeks(latest);
+        return false;
+      }
+      const next = [...latest, weekKey];
+      localStorage.setItem(claimKey, JSON.stringify(next));
+      setClaimedWeeks(next);
+      addSabrPoints(25);
+      setClaimError(false);
+      return true;
+    } catch {
+      setClaimError(true);
+      return false;
+    }
   };
 
-  const daysLeft = Math.max(0, Math.ceil((weekEnd.getTime() - Date.now()) / (24 * 60 * 60 * 1000)));
+  const calendarDay = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const nextDay = Date.UTC(weekEnd.getFullYear(), weekEnd.getMonth(), weekEnd.getDate());
+  const daysLeft = Math.max(0, (nextDay - calendarDay) / 86400000);
+  return { activeChallenges, challengeProgress, canClaim, claimReward, daysLeft, weekNum, claimError };
 
-  return { activeChallenges, challengeProgress, canClaim, claimReward, daysLeft, weekNum };
 }
 
 interface WeeklyChallengeWidgetProps {
@@ -274,14 +258,14 @@ interface WeeklyChallengeWidgetProps {
 }
 
 const WeeklyChallengeWidget = ({ compact = false }: WeeklyChallengeWidgetProps) => {
-  const { challengeProgress, canClaim, claimReward, daysLeft } = useWeeklyChallenges();
+  const { challengeProgress, canClaim, claimReward, daysLeft, claimError } = useWeeklyChallenges();
   const [showDetail, setShowDetail] = useState<string | false>(false);
   const [justClaimed, setJustClaimed] = useState(false);
 
   const allComplete = challengeProgress.every((cp) => cp.completed);
 
   const handleClaim = () => {
-    claimReward();
+    if (!claimReward()) return;
     setJustClaimed(true);
     setTimeout(() => setJustClaimed(false), 3000);
   };
@@ -350,6 +334,7 @@ const WeeklyChallengeWidget = ({ compact = false }: WeeklyChallengeWidgetProps) 
         ))}
       </div>
 
+      {claimError && <p role="alert" className="mt-2 text-xs text-destructive">Could not save the reward. Please try again.</p>}
       {/* Claim reward */}
       {allComplete && (
         <div className="mt-3 pt-3 border-t border-border text-center">

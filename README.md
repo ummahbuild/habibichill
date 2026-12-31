@@ -165,10 +165,10 @@ vercel --prod
 
 We welcome contributions from the Muslim tech community! See our [Contributing Guide](CONTRIBUTING.md) or visit [habibichill.com/contribute](https://habibichill.com/contribute).
 
-- 🐛 [Report a Bug](https://github.com/ummah-build/habibichill/issues/new?template=bug_report.md)
-- 💡 [Request a Feature](https://github.com/ummah-build/habibichill/issues/new?template=feature_request.md)
-- 📖 [Improve Islamic Content](https://github.com/ummah-build/habibichill/issues/new?template=content_improvement.md)
-- 🌍 [Add a Translation](https://github.com/ummah-build/habibichill/issues/new?template=translation.md)
+- 🐛 [Report a Bug](https://github.com/ummahbuild/habibichill/issues/new?template=bug_report.md)
+- 💡 [Request a Feature](https://github.com/ummahbuild/habibichill/issues/new?template=feature_request.md)
+- 📖 [Improve Islamic Content](https://github.com/ummahbuild/habibichill/issues/new?template=content_improvement.md)
+- 🌍 [Add a Translation](https://github.com/ummahbuild/habibichill/issues/new?template=translation.md)
 - 🤝 PRs welcome for all improvements
 
 ---

@@ -89,8 +89,8 @@ const MeTab = ({ onOpenJournal, onGoHome, onOpenPrayer }: MeTabProps) => {
     return days.map((day) => {
       const dayStr = format(day, "yyyy-MM-dd");
       const dayEntries = angerLog.filter((e) => format(parseISO(e.date), "yyyy-MM-dd") === dayStr);
-      const avgIntensity = dayEntries.length > 0 ? dayEntries.reduce((sum, e) => sum + e.intensity, 0) / dayEntries.length : 0;
-      return { day: format(day, "dd/MM"), intensity: Math.round(avgIntensity * 10) / 10 };
+      const avgIntensity = dayEntries.length > 0 ? dayEntries.reduce((sum, e) => sum + e.intensity, 0) / dayEntries.length : null;
+      return { day: format(day, "dd/MM"), intensity: avgIntensity === null ? null : Math.round(avgIntensity * 10) / 10 };
     });
   }, [angerLog]);
 
@@ -116,7 +116,7 @@ const MeTab = ({ onOpenJournal, onGoHome, onOpenPrayer }: MeTabProps) => {
     const days = eachDayOfInterval({ start: subDays(today, 13), end: today });
     return days.map((day) => {
       const dayStr = format(day, "yyyy-MM-dd");
-      const dayEntries = moodLog.filter((e) => e.date.slice(0, 10) === dayStr);
+      const dayEntries = moodLog.filter((e) => localDateStr(new Date(e.date)) === dayStr);
       const avg = dayEntries.length > 0 ? dayEntries.reduce((s, e) => s + e.mood, 0) / dayEntries.length : null;
       return { day: format(day, "dd/MM"), avg: avg ? Math.round(avg * 10) / 10 : null, count: dayEntries.length };
     });
@@ -126,7 +126,7 @@ const MeTab = ({ onOpenJournal, onGoHome, onOpenPrayer }: MeTabProps) => {
   const todayMoodTimeline = useMemo(() => {
     const todayStr = localDateStr();
     return moodLog
-      .filter((e) => e.date.slice(0, 10) === todayStr)
+      .filter((e) => localDateStr(new Date(e.date)) === todayStr)
       .reverse()
       .map((e) => ({
         time: new Date(e.date).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
@@ -272,11 +272,11 @@ const MeTab = ({ onOpenJournal, onGoHome, onOpenPrayer }: MeTabProps) => {
           </div>
         </div>
         <div className="group relative rounded-xl border border-border bg-card p-2.5 text-center">
-          <p className="font-heading text-xl font-bold text-success">{controlRate}%</p>
+          <p className="font-heading text-xl font-bold text-success">{total ? `${controlRate}%` : "—"}</p>
           <p className="text-[9px] text-muted-foreground">Control</p>
           <div className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-2 -translate-x-1/2 w-48 rounded-xl border border-border bg-popover p-2.5 text-left opacity-0 shadow-lg transition-opacity group-hover:opacity-100">
             <p className="text-[10px] font-bold text-success mb-0.5">Control Rate</p>
-            <p className="text-[10px] text-muted-foreground">Percentage of anger incidents where you successfully controlled your emotions. {controlRate >= 70 ? "MashaAllah!" : "Keep striving!"}</p>
+            <p className="text-[10px] text-muted-foreground">Percentage of anger incidents where you successfully controlled your emotions. {total === 0 ? "Log an incident to see your rate." : controlRate >= 70 ? "MashaAllah!" : "Keep striving!"}</p>
           </div>
         </div>
         <div className="group relative rounded-xl border border-border bg-card p-2.5 text-center">
@@ -553,7 +553,7 @@ const MeTab = ({ onOpenJournal, onGoHome, onOpenPrayer }: MeTabProps) => {
                 const last7Days = new Set<string>();
                 prayerLog.forEach((p) => {
                   if (prayerCounts[p.prayer] !== undefined) prayerCounts[p.prayer]++;
-                  last7Days.add(p.date.slice(0, 10));
+                  last7Days.add(localDateStr(new Date(p.date)));
                 });
                 const totalPrayers = prayerLog.length;
                 const daysActive = last7Days.size;

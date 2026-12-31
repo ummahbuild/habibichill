@@ -51,10 +51,10 @@ const PrayerTimesComponent = ({ onClose }: PrayerTimesProps) => {
   const lastTapRef = useRef<{ name: PrayerName; at: number } | null>(null);
 
   const todayStr = localDateStr();
-  const todayPrayers = prayerLog.filter((p) => p.date.slice(0, 10) === todayStr);
+  const todayPrayers = prayerLog.filter((p) => localDateStr(new Date(p.date)) === todayStr);
   const isPrayerDone = (name: string) => todayPrayers.some((p) => p.prayer === name);
 
-  const todayActivities = activityLog.filter((a) => a.date.slice(0, 10) === todayStr);
+  const todayActivities = activityLog.filter((a) => localDateStr(new Date(a.date)) === todayStr);
   const toolLabels: Record<string, string> = {
     breathing: "🌊 Breathing",
     silence: "🤫 Silence",

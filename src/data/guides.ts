@@ -18,7 +18,7 @@ export const guides = [
       {
         title: "Explore the Dashboard",
         description: "The home screen shows your daily wisdom, quick actions (Dhikr, Wudu Guide, Breathing), and personalized Quran recommendations.",
-        tip: "Use keyboard shortcuts 1-4 to switch tabs quickly on desktop.",
+        tip: "Use Tab to focus the navigation, then Left and Right arrow keys to switch sections.",
       },
     ],
   },
@@ -31,7 +31,7 @@ export const guides = [
       {
         title: "Tap the Fire Button",
         description: "When you feel anger rising, tap the 🔥 button in the center of the bottom navigation bar. This activates the emergency calming protocol immediately.",
-        tip: "Press 'F' on your keyboard for instant access on desktop.",
+        tip: "Use Tab to focus the CHILL button, then Enter or Space to open it.",
       },
       {
         title: "Follow the Sunnah Steps",
